@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nur Wecker und Einstellungen, aus dem Speicher, der schon vor dem ersten Entsperren offen ist. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="device_database" path="wecker.db" />
+        <include domain="device_sharedpref" path="einstellungen.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="device_database" path="wecker.db" />
+        <include domain="device_sharedpref" path="einstellungen.xml" />
+    </device-transfer>
+</data-extraction-rules>

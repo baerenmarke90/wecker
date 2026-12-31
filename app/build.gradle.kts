@@ -1,157 +1,81 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
-import org.jetbrains.kotlin.konan.properties.Properties
-import java.io.FileInputStream
 
 plugins {
-    alias(libs.plugins.android)
-    alias(libs.plugins.kotlinSerialization)
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
-    alias(libs.plugins.detekt)
-}
-
-val keystorePropertiesFile: File = rootProject.file("keystore.properties")
-val keystoreProperties = Properties()
-if (keystorePropertiesFile.exists()) {
-    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
-}
-
-fun hasSigningVars(): Boolean {
-    return providers.environmentVariable("SIGNING_KEY_ALIAS").orNull != null
-            && providers.environmentVariable("SIGNING_KEY_PASSWORD").orNull != null
-            && providers.environmentVariable("SIGNING_STORE_FILE").orNull != null
-            && providers.environmentVariable("SIGNING_STORE_PASSWORD").orNull != null
-}
-
-base {
-    val versionCode = project.property("VERSION_CODE").toString().toInt()
-    archivesName = "clock-$versionCode"
 }
 
 android {
-    compileSdk = project.libs.versions.app.build.compileSDKVersion.get().toInt()
-
+    namespace = "de.reiswienudel.wecker"
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     defaultConfig {
-        applicationId = project.property("APP_ID").toString()
-        minSdk = project.libs.versions.app.build.minimumSDK.get().toInt()
-        targetSdk = project.libs.versions.app.build.targetSDK.get().toInt()
-        versionName = project.property("VERSION_NAME").toString()
-        versionCode = project.property("VERSION_CODE").toString().toInt()
-        ksp {
-            arg("room.schemaLocation", "$projectDir/schemas")
-        }
+        applicationId = "de.reiswienudel.wecker"
+        minSdk = 29
+        targetSdk = 36
+        versionCode = 1000
+        versionName = "1.0.0"
     }
-
-    signingConfigs {
-        if (keystorePropertiesFile.exists()) {
-            register("release") {
-                keyAlias = keystoreProperties.getProperty("keyAlias")
-                keyPassword = keystoreProperties.getProperty("keyPassword")
-                storeFile = file(keystoreProperties.getProperty("storeFile"))
-                storePassword = keystoreProperties.getProperty("storePassword")
-            }
-        } else if (hasSigningVars()) {
-            register("release") {
-                keyAlias = providers.environmentVariable("SIGNING_KEY_ALIAS").get()
-                keyPassword = providers.environmentVariable("SIGNING_KEY_PASSWORD").get()
-                storeFile = file(providers.environmentVariable("SIGNING_STORE_FILE").get())
-                storePassword = providers.environmentVariable("SIGNING_STORE_PASSWORD").get()
-            }
-        } else {
-            logger.warn("Warning: No signing config found. Build will be unsigned.")
-        }
+    androidResources {
+        generateLocaleConfig = true
+        // Der Entwurf kann Deutsch und Englisch. Ohne das zeigten Bibliotheken in anderen Sprachen einzelne Wörter übersetzt.
+        localeFilters += listOf("en", "de")
     }
-
-    buildFeatures {
-        viewBinding = true
-        buildConfig = true
-    }
-
     buildTypes {
-        debug {
-            applicationIdSuffix = ".debug"
-        }
+        debug { applicationIdSuffix = ".debug" }
         release {
             isMinifyEnabled = true
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
-            if (keystorePropertiesFile.exists() || hasSigningVars()) {
-                signingConfig = signingConfigs.getByName("release")
-            }
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
-
-    flavorDimensions.add("variants")
-    productFlavors {
-        register("foss")
-        register("gplay")
-    }
-
-    sourceSets {
-        getByName("main").java.directories.add("src/main/kotlin")
-    }
-
     compileOptions {
-        val currentJavaVersionFromLibs =
-            JavaVersion.valueOf(libs.versions.app.build.javaVersion.get())
-        sourceCompatibility = currentJavaVersionFromLibs
-        targetCompatibility = currentJavaVersionFromLibs
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
-
-    dependenciesInfo {
-        includeInApk = false
+    buildFeatures {
+        compose = true
+        buildConfig = true
     }
-
-    androidResources {
-        @Suppress("UnstableApiUsage")
-        generateLocaleConfig = true
-    }
-
-    tasks.withType<KotlinCompile> {
-        compilerOptions.jvmTarget.set(
-            JvmTarget.fromTarget(project.libs.versions.app.build.kotlinJVMTarget.get())
-        )
-    }
-
-    namespace = project.property("APP_ID").toString()
-
+    testOptions { unitTests.isIncludeAndroidResources = true }
     lint {
-        checkReleaseBuilds = false
         abortOnError = true
-        warningsAsErrors = false
-        baseline = file("lint-baseline.xml")
-        lintConfig = rootProject.file("lint.xml")
-    }
-
-    bundle {
-        language {
-            enableSplit = false
-        }
+        fatal += listOf("NewApi", "MissingTranslation", "ExtraTranslation")
     }
 }
 
-detekt {
-    baseline = file("detekt-baseline.xml")
-    config.setFrom("$rootDir/detekt.yml")
-    buildUponDefaultConfig = true
-    allRules = false
+kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
+
+// Nur die Testfassung packt ihre Code-Dateien: So ist sie klein genug, um sie am Handy zu öffnen. Am Code selbst ändert das nichts.
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { it.packaging.dex.useLegacyPackaging.set(true) }
 }
+
+ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
 dependencies {
-    implementation(libs.fossify.commons)
+    implementation(project(":optik"))
 
-    implementation(libs.bundles.lifecycle)
-    implementation(libs.androidx.constraintlayout)
-    implementation(libs.androidx.preference)
-    implementation(libs.kotlinx.coroutines)
-    implementation(libs.numberpicker)
-    implementation(libs.autofittextview)
-    implementation(libs.eventbus)
-    implementation(libs.kotlinx.serialization.json)
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.foundation)
+    implementation(libs.compose.material3)
+    implementation(libs.activity.compose)
+    implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.navigation.compose)
+    implementation(libs.core.ktx)
+    implementation(libs.coroutines.android)
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    ksp(libs.room.compiler)
 
-    implementation(libs.bundles.room)
-    ksp(libs.androidx.room.compiler)
-    detektPlugins(libs.compose.detekt)
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.coroutines.test)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
 }

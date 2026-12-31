@@ -1,17 +1,21 @@
 pluginManagement {
     repositories {
-        gradlePluginPortal()
         google()
         mavenCentral()
+        gradlePluginPortal()
     }
 }
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        mavenCentral()
         google()
-        maven { setUrl("https://www.jitpack.io") }
-        mavenLocal()
+        mavenCentral()
     }
 }
+rootProject.name = "wecker"
 include(":app")
+
+// Die Optik liegt als Git-Untermodul in optik/.
+check(file("optik/optik/build.gradle.kts").exists()) { "Der Ordner optik/ ist leer. Einmal ausführen: git submodule update --init" }
+include(":optik")
+project(":optik").projectDir = file("optik/optik")

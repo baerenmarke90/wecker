@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Nur Wecker und Einstellungen, aus dem Speicher, der schon vor dem ersten Entsperren offen ist. -->
+    <include domain="device_database" path="wecker.db" />
+    <include domain="device_sharedpref" path="einstellungen.xml" />
+</full-backup-content>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="window">#FFFBF8FD</color>
+    <!-- Orange im App-Symbol. -->
+    <color name="icon_accent">#FF8A5C</color>
+    <style name="Theme.Wecker" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+    <!-- Nimmt Aufträge vom Sprachassistenten an und schließt sich gleich wieder. -->
+    <style name="Theme.Wecker.Unsichtbar" parent="@android:style/Theme.Translucent.NoTitleBar">
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+</resources>

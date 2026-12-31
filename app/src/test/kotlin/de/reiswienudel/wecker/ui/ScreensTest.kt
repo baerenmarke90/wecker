@@ -1,0 +1,209 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package de.reiswienudel.wecker.ui
+
+import android.app.NotificationManager
+import android.content.Context
+import android.media.AudioManager
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ApplicationProvider
+import de.reiswienudel.optik.OptikTheme
+import de.reiswienudel.wecker.TestTime
+import de.reiswienudel.wecker.alarm.AlarmPlan
+import de.reiswienudel.wecker.data.Alarm
+import de.reiswienudel.wecker.data.SILENT
+import de.reiswienudel.wecker.ring.RingItem
+import de.reiswienudel.wecker.ring.RingKind
+import de.reiswienudel.wecker.testGraph
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "de-w411dp-h891dp")
+class ScreensTest {
+    @get:Rule val rule = createComposeRule()
+
+    @Test fun wochentageWaehlen() {
+        var days = 0
+        rule.setContent {
+            OptikTheme(dynamic = false) {
+                var alarm by remember { mutableStateOf(Alarm(minutes = 420)) }
+                AlarmForm(alarm, true, false, "", {}, {}, {}, { alarm = alarm.copy(days = it); days = it }, {}, {}, { _, _ -> }, {})
+            }
+        }
+        rule.onNodeWithText("Einmalig").assertIsDisplayed()
+        for (day in listOf("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag")) rule.onNodeWithContentDescription(day).performScrollTo().performClick()
+        assertEquals(AlarmPlan.WORKDAYS, days)
+        rule.onNodeWithText("Montag bis Freitag").assertExists()
+    }
+
+    @Test fun feiertageUndSchichtplanWaehlen() {
+        var last = Alarm(minutes = 420)
+        rule.setContent {
+            OptikTheme(dynamic = false) {
+                var alarm by remember { mutableStateOf(Alarm(minutes = 420, days = AlarmPlan.WORKDAYS)) }
+                AlarmForm(
+                    alarm, true, false, "", {}, {}, {}, { alarm = alarm.copy(days = it) }, {}, {}, { _, _ -> }, {},
+                    onHolidays = { alarm = alarm.copy(holidays = it); last = alarm }, onWeeks = { weeks, mask -> alarm = alarm.copy(weeks = weeks, weekMask = mask); last = alarm },
+                )
+            }
+        }
+        rule.onNodeWithText("An Feiertagen still").performScrollTo().performClick()
+        assertEquals("ohne Wahl nur die bundesweiten", "ALL", last.holidays)
+        rule.onNodeWithText("Bundesland").performScrollTo().performClick()
+        rule.onNodeWithText("Berlin").performScrollTo().performClick()
+        assertEquals("BE", last.holidays)
+        rule.onNodeWithText("Schichtplan").performScrollTo().performClick()
+        rule.onNodeWithText("3 Wochen im Wechsel").performClick()
+        val today = java.time.LocalDate.now()
+        assertEquals(listOf(true, false, false), AlarmPlan.weeksFrom(today, last.weeks, last.weekMask))
+        rule.onNodeWithText("Diese Woche").performScrollTo().performClick()
+        assertEquals("die letzte lässt sich nicht abwählen", listOf(true, false, false), AlarmPlan.weeksFrom(today, last.weeks, last.weekMask))
+        rule.onNodeWithText("Nächste Woche").performScrollTo().performClick()
+        assertEquals(listOf(true, true, false), AlarmPlan.weeksFrom(today, last.weeks, last.weekMask))
+    }
+
+    @Test fun zuletztBenutzteDauerStartetMitEinemTipp() {
+        var started = 0L
+        rule.setContent {
+            OptikTheme(dynamic = false) { TimersContent(emptyList(), { de.reiswienudel.wecker.timer.Clocks(0, 0, 1) }, {}, {}, {}, {}, {}, listOf(300_000, 90_000), { started = it }) }
+        }
+        rule.onNodeWithContentDescription("5 Min. starten").assertIsDisplayed()
+        rule.onNodeWithContentDescription("1 Min. 30 Sek. starten").performClick()
+        assertEquals(90_000, started)
+    }
+
+    @Test fun einstellungenFuerAbendsUndMorgens() {
+        var settings by mutableStateOf(de.reiswienudel.wecker.settings.Settings())
+        rule.setContent { OptikTheme(dynamic = false) { SettingsContent(settings, { settings = it(settings) }, {}, {}) } }
+        rule.onNodeWithText("Vorher heller werden").performScrollTo().performClick()
+        rule.onNodeWithText("15 Min. vorher").performClick()
+        assertEquals(15, settings.dawnMinutes)
+        rule.onNodeWithText("21:00").assertExists()
+        rule.onNodeWithText("Gute-Nacht-Blick").performScrollTo().performClick()
+        assertFalse(settings.night)
+        rule.onNodeWithText("21:00").assertDoesNotExist()
+    }
+
+    /** Die Schrift muss auf jeder Stufe des Hellwerdens lesbar sein. */
+    @Test fun hellWerdenBleibtLesbar() {
+        for (i in 0..100) {
+            val part = i / 100f
+            val (dark, light) = listOf(sky(part).luminance(), ink(part).luminance()).sorted()
+            val ratio = (light + 0.05f) / (dark + 0.05f)
+            assertTrue("$i: $ratio", ratio >= 4.5f)
+        }
+    }
+
+    @Test fun listeZeigtSchalterUndSchlummern() {
+        var toggled: Pair<Int, Boolean>? = null
+        rule.setContent {
+            OptikTheme(dynamic = false) {
+                AlarmsContent(
+                    listOf(Alarm(1, 420, days = AlarmPlan.EVERY_DAY, label = "Arbeit"), Alarm(2, 540, enabled = false), Alarm(3, 600, enabled = false, snoozeAt = 0)),
+                    emptyList(), null, rememberLazyListState(), {}, {}, {}, { alarm, on -> toggled = alarm.id to on },
+                )
+            }
+        }
+        rule.onNodeWithContentDescription("09:00").assertIsOff()
+        rule.onNodeWithContentDescription("10:00").assertIsOn()
+        rule.onNodeWithContentDescription("07:00 Arbeit").assertIsOn().performClick()
+        assertEquals(1 to false, toggled)
+    }
+
+    @Test fun nichtStoerenMitUndOhneWecker() {
+        assertTrue("völlige Stille", Obstacle.silences(NotificationManager.INTERRUPTION_FILTER_NONE, true))
+        assertTrue("an, Wecker stumm", Obstacle.silences(NotificationManager.INTERRUPTION_FILTER_PRIORITY, false))
+        assertFalse("an, Wecker erlaubt", Obstacle.silences(NotificationManager.INTERRUPTION_FILTER_PRIORITY, true))
+        assertFalse("nur Wecker", Obstacle.silences(NotificationManager.INTERRUPTION_FILTER_ALARMS, false))
+        assertTrue("noch aus, würde aber stumm schalten", Obstacle.silences(NotificationManager.INTERRUPTION_FILTER_ALL, false))
+    }
+
+    @Test fun beimStellenWarntLautstaerkeNull() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.getSystemService(AudioManager::class.java).setStreamVolume(AudioManager.STREAM_ALARM, 0, 0)
+        val graph = testGraph(TestTime("2026-12-29T22:00"))
+        val messages = Messages()
+        rule.setContent { OptikTheme(dynamic = false) { AlarmEditScreen(graph, 0, messages) {} } }
+        rule.onNodeWithText("Speichern").performClick()
+        rule.waitUntil(5_000) { messages.warning.isNotEmpty() }
+        assertTrue(Obstacle.VOLUME in messages.warning)
+        assertEquals("gestellt ist er trotzdem", 1, runBlocking { graph.alarms.alarms.first() }.size)
+    }
+
+    @Test fun warnungNenntDenGrundUndFuehrtHin() {
+        var opened: Obstacle? = null
+        rule.setContent { OptikTheme(dynamic = false) { ObstacleDialog(listOf(Obstacle.VOLUME, Obstacle.SILENCE), { opened = it }, {}) } }
+        rule.onNodeWithText("Weckerlautstärke ist auf null", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Einstellungen").performClick()
+        assertEquals(Obstacle.VOLUME, opened)
+    }
+
+    @Test fun ohneTonUndVibrationFragtNach() {
+        val graph = testGraph(TestTime("2026-12-29T22:00"))
+        val id = runBlocking { graph.alarms.save(Alarm(minutes = 420, soundUri = SILENT, vibrate = false)) }.id
+        var closed = false
+        rule.setContent { OptikTheme(dynamic = false) { AlarmEditScreen(graph, id, Messages()) { closed = true } } }
+        rule.waitUntil(5_000) { rule.onAllNodesWithText("Speichern").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Speichern").performClick()
+        rule.onNodeWithText("Ohne Ton und Vibration?").assertIsDisplayed()
+        assertFalse(closed)
+        rule.onNodeWithText("Trotzdem speichern").performClick()
+        rule.waitUntil(5_000) { closed }
+    }
+
+    @Test fun timerBrauchtEineZeit() {
+        rule.setContent {
+            OptikTheme(dynamic = false) {
+                var digits by remember { mutableStateOf("") }
+                TimerForm(digits, "", false, { digits = it }, {}, {}, {})
+            }
+        }
+        rule.onNodeWithText("Starten").assertIsNotEnabled()
+        rule.onNodeWithText("5").performClick()
+        rule.onNodeWithText("Starten").assertIsEnabled()
+        rule.onNodeWithContentDescription("5 Sek.").assertExists()
+    }
+
+    @Test fun klingelnMitZweiKnoepfen() {
+        var pressed = ""
+        rule.mainClock.autoAdvance = false // Das Symbol pulsiert ohne Ende.
+        rule.setContent { OptikTheme(dynamic = false) { RingScreen(listOf(RingItem(RingKind.ALARM, 1, "Arbeit", 420)), 10, { pressed += "s" }, { pressed += "a" }) } }
+        rule.mainClock.advanceTimeBy(500)
+        rule.onNodeWithText("Arbeit").assertIsDisplayed()
+        rule.onNodeWithText("Schlummern, 10 Min.").assertIsDisplayed().performClick()
+        rule.onNodeWithText("Aus").assertIsDisplayed().performClick()
+        assertEquals("sa", pressed)
+    }
+
+    @Test fun timerKlingeltOhneSchlummern() {
+        rule.mainClock.autoAdvance = false
+        rule.setContent { OptikTheme(dynamic = false) { RingScreen(listOf(RingItem(RingKind.TIMER, 1, "", length = 300_000)), 10, {}, {}) } }
+        rule.mainClock.advanceTimeBy(500)
+        rule.onNodeWithText("5 Min. vorbei").assertIsDisplayed()
+        rule.onNodeWithText("Schlummern, 10 Min.").assertDoesNotExist()
+    }
+}

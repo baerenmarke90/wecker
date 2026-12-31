@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Nur um nach dem ersten Termin von morgen zu fragen. Das ist keine Berechtigung, die App darf damit nur sehen, ob Calyni da ist. -->
+    <queries>
+        <package android:name="de.reiswienudel.kalender" />
+        <package android:name="de.reiswienudel.kalender.debug" />
+    </queries>
+</manifest>
