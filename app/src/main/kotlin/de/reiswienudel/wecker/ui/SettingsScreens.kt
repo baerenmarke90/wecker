@@ -36,7 +36,7 @@ fun SettingsScreen(graph: Graph, onBack: () -> Unit, onAbout: () -> Unit) {
     val context = LocalContext.current.applicationContext
     var placed by remember { mutableStateOf(false) }
     // Auch gleich nach dem Hinlegen.
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { placed = ClockWidget.placed(context) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { placed = ClockWidget.canResize && ClockWidget.placed(context) }
     SettingsContent(settings, { change ->
         graph.settings.update(change)
         graph.scope.launch { graph.alarms.planDawn(); graph.planNight(); ClockWidget.refresh(context) }

@@ -1,24 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Für helle Hintergrundbilder, der Startbildschirm wählt selbst. Größe, Abstand und Name wie bei einem App-Symbol. Wird die Uhr größer gezogen, weicht der Name. -->
+<!-- Für helle Hintergrundbilder, der Startbildschirm wählt selbst. Größe, Abstand und Name wie bei einem App-Symbol. Die Breite steht fest, denn wie viel Platz ein Widget bekommt, ist auf jedem Startbildschirm anders. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:gravity="center"
     android:orientation="vertical"
-    android:paddingHorizontal="7.5dp"
-    android:paddingBottom="6dp">
+    android:paddingBottom="10.5dp">
 
-    <include layout="@layout/clock_widget_clock" />
+    <FrameLayout
+        android:id="@+id/clock"
+        android:layout_width="54.5dp"
+        android:layout_height="54.5dp">
+
+        <include layout="@layout/clock_widget_clock" />
+    </FrameLayout>
 
     <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="-8dp"
+        android:layout_width="match_parent"
+        android:layout_height="18dp"
         android:layout_marginTop="7dp"
+        android:autoSizeMaxTextSize="11.5sp"
+        android:autoSizeMinTextSize="7sp"
+        android:autoSizeStepGranularity="0.5sp"
+        android:autoSizeTextType="uniform"
+        android:gravity="center_horizontal"
         android:importantForAccessibility="no"
         android:maxLines="1"
         android:text="@string/app_name"
+        android:textAppearance="@android:style/TextAppearance.DeviceDefault.Small"
         android:textColor="#DE000000"
-        android:textSize="14sp" />
+        android:textFontWeight="500" />
 </LinearLayout>

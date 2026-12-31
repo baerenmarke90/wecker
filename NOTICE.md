@@ -25,6 +25,6 @@ Der Name Fossify, das Logo und die Spendenlinks gehören nicht zu dieser App. Fo
 - **Entfernt:** Weltuhr, Widgets, Export und Import, Farbauswahl, bunte App-Symbole, Hinweis zehn Minuten vor dem Wecken, Wecker aus anderen Apps stellen, `org.fossify:commons`, EventBus,
   alle Übersetzungen außer Deutsch und Englisch, `.github`, `.fossify`, `fastlane`, `graphics` und die Prüfregeln von detekt. In der Historie sind sie weiter zu finden.
 
-**Dazugekommen am 31.12.2026:** laufende Uhr auf der Wecker-Seite, Links zu unseren anderen Apps.
+**Dazugekommen am 31.12.2026:** laufende Uhr auf der Wecker-Seite und als Widget, Menü am App-Symbol, Links zu unseren anderen Apps.
 
 Alle Bestandteile und ihre Lizenzen: [docs/lizenzen.md](docs/lizenzen.md). Die Änderungsliste der Vorlage: [docs/vorlage-changelog.md](docs/vorlage-changelog.md).

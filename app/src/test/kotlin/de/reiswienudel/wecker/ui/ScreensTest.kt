@@ -125,11 +125,9 @@ class ScreensTest {
         rule.onNodeWithText("Größe der Uhr auf dem Startbildschirm").assertDoesNotExist()
         placed = true
         rule.onNodeWithText("Größe der Uhr auf dem Startbildschirm").performScrollTo().performClick()
-        rule.onNodeWithText("92\u00a0%").performScrollTo().performClick()
-        assertEquals(92, settings.clockSize)
-        val sides = de.reiswienudel.wecker.widget.ClockWidget.SIZES.map(de.reiswienudel.wecker.widget.ClockWidget::side)
-        assertEquals("je größer, desto schmaler der Rand, nie unter null", sides.sortedDescending(), sides)
-        assertTrue(sides.last() > 0)
+        rule.onNodeWithText("91\u00a0%").performScrollTo().performClick()
+        assertEquals(91, settings.clockSize)
+        assertTrue("100 muss wählbar bleiben", 100 in de.reiswienudel.wecker.widget.ClockWidget.SIZES)
     }
 
     @Test fun weitereAppsOeffnenDenPlayStore() {

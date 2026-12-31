@@ -7,44 +7,64 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.util.SizeF
+import android.util.TypedValue
 import android.widget.RemoteViews
 import de.reiswienudel.wecker.HauptActivity
 import de.reiswienudel.wecker.R
 import de.reiswienudel.wecker.graph
-import kotlin.math.roundToInt
 
 /** Das App-Symbol als laufende Uhr für den Startbildschirm. Die Zeiger bewegt Android, hier kommt nur der Tipp dazu. Der Name der Klasse darf sich nicht ändern, sonst verschwindet die Uhr nach einem Update. */
 class ClockWidget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = manager.updateAppWidget(ids, views(context))
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = ids.forEach { manager.updateAppWidget(it, views(context, manager.getAppWidgetOptions(it))) }
+
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) = manager.updateAppWidget(id, views(context, options))
 
     companion object {
-        /** Zur Wahl stehende Größen in Prozent. Ein Schritt sind rund zwei Punkte am Bildschirm, feiner sieht man es nicht. */
-        val SIZES = (72..120 step 4).toList()
+        /** Zur Wahl stehende Größen in Prozent. Ein Schritt sind gut anderthalb Punkte am Bildschirm. */
+        val SIZES = (82..118 step 3).toList()
 
-        /** Schiebt die Uhr so weit nach oben, wie dort die App-Symbole über ihrem Namen sitzen. */
-        private const val BELOW = 6f
+        /** Die Größe lässt sich erst ab Android 12 von hier aus ändern. */
+        val canResize = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-        /** Der Rand links und rechts in dp. Bei 100 ist die Uhr am Emulator so breit wie ein App-Symbol, 52 dp. */
-        internal fun side(percent: Int): Float = 7.5f - (percent - 100) * 0.26f
+        /** So breit ist ein App-Symbol auf einem Pixel, in dp. Steht auch in clock_widget.xml. */
+        private const val ICON = 54.5f
 
-        fun views(context: Context): RemoteViews {
-            val open = Intent(context, HauptActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            return RemoteViews(context.packageName, R.layout.clock_widget).apply {
-                val density = context.resources.displayMetrics.density
-                val side = (side(context.graph.settings.settings.value.clockSize) * density).roundToInt()
-                setViewPadding(android.R.id.background, side, 0, side, (BELOW * density).roundToInt())
-                setLightBackgroundLayoutId(R.layout.clock_widget_light)
-                setOnClickPendingIntent(android.R.id.background, PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
-            }
+        /** Ab hier in dp ist genug Platz für die große Uhr ohne Namen. */
+        private const val LARGE = 110f
+
+        internal fun views(context: Context, options: Bundle): RemoteViews {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) return RemoteViews(mapOf(SizeF(1f, 1f) to small(context), SizeF(LARGE, LARGE) to large(context)))
+            val room = minOf(options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH), options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT))
+            return if (room >= LARGE) large(context) else small(context)
         }
+
+        private fun large(context: Context) = RemoteViews(context.packageName, R.layout.clock_widget_large).opens(context)
+
+        private fun small(context: Context) = RemoteViews(context.packageName, R.layout.clock_widget).opens(context).apply {
+            setLightBackgroundLayoutId(R.layout.clock_widget_light)
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return@apply
+            val size = ICON * context.graph.settings.settings.value.clockSize / 100
+            setViewLayoutWidth(R.id.clock, size, TypedValue.COMPLEX_UNIT_DIP)
+            setViewLayoutHeight(R.id.clock, size, TypedValue.COMPLEX_UNIT_DIP)
+        }
+
+        private fun RemoteViews.opens(context: Context) = apply {
+            val open = Intent(context, HauptActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            setOnClickPendingIntent(android.R.id.background, PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+        }
+
+        private fun ids(context: Context) = AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, ClockWidget::class.java))
 
         /** Beendet jemand die App zwangsweise, nimmt Android der Uhr den Tipp. Beim nächsten Öffnen bekommt sie ihn hier zurück. */
         fun refresh(context: Context) {
-            runCatching { AppWidgetManager.getInstance(context)?.updateAppWidget(ComponentName(context, ClockWidget::class.java), views(context)) }
+            runCatching { ClockWidget().onUpdate(context, AppWidgetManager.getInstance(context), ids(context)) }
         }
 
         /** Liegt die Uhr schon auf dem Startbildschirm? */
-        fun placed(context: Context): Boolean = runCatching { AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, ClockWidget::class.java)).isNotEmpty() }.getOrDefault(false)
+        fun placed(context: Context): Boolean = runCatching { ids(context).isNotEmpty() }.getOrDefault(false)
 
         /** Nicht jeder Startbildschirm nimmt eine Uhr aus der App heraus an. */
         fun canPin(context: Context): Boolean = AppWidgetManager.getInstance(context)?.isRequestPinAppWidgetSupported == true

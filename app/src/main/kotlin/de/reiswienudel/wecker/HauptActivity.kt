@@ -49,7 +49,7 @@ class HauptActivity : ComponentActivity() {
         }
         enableEdgeToEdge()
         if (savedInstanceState == null) requested.value = intent.target()
-        lifecycleScope.launch(Dispatchers.Default) { ClockWidget.refresh(applicationContext) }
+        lifecycleScope.launch(Dispatchers.Default) { ClockWidget.refresh(applicationContext); Shortcuts.refresh(this@HauptActivity) }
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { showRinging() } }
         setContent {
             val settings by graph.settings.settings.collectAsState()

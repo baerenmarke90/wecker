@@ -52,7 +52,7 @@ class SettingsStore(context: Context) {
         night = prefs.getBoolean("night", true),
         nightAt = prefs.getInt("night_at", 21 * 60),
         region = Region.entries.firstOrNull { it.name == prefs.getString("region", null) } ?: Region.ALL,
-        clockSize = prefs.getInt("clock_size", 100),
+        clockSize = prefs.getInt("clock_percent", 100),
     )
 
     fun update(change: (Settings) -> Settings) {
@@ -66,7 +66,7 @@ class SettingsStore(context: Context) {
             putBoolean("night", new.night)
             putInt("night_at", new.nightAt)
             putString("region", new.region.name)
-            putInt("clock_size", new.clockSize)
+            putInt("clock_percent", new.clockSize)
             if (new.pausedUntil != null) putLong("pause", new.pausedUntil) else remove("pause")
         }
         state.value = new
