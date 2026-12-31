@@ -29,24 +29,28 @@ class ClockWidget : AppWidgetProvider() {
         /** Die Größe lässt sich erst ab Android 12 von hier aus ändern. */
         val canResize = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-        /** So breit ist ein App-Symbol auf einem Pixel, in dp. Steht auch in clock_widget.xml. */
+        /** So breit sind App-Symbole in dp, gemessen auf einem Pixel: in engen Rastern mit fünf Spalten und in weiten mit vier. Steht auch in clock_widget.xml und clock_widget_wide.xml. */
         private const val ICON = 54.5f
+        private const val ICON_WIDE = 60.3f
+
+        /** Ab dieser Breite in dp ist es ein weites Raster. Enge geben einem Feld rund 58 bis 66 dp. */
+        private const val WIDE = 75f
 
         /** Ab hier in dp ist genug Platz für die große Uhr ohne Namen. */
-        private const val LARGE = 110f
+        private const val LARGE = 130f
 
         internal fun views(context: Context, options: Bundle): RemoteViews {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) return RemoteViews(mapOf(SizeF(1f, 1f) to small(context), SizeF(LARGE, LARGE) to large(context)))
-            val room = minOf(options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH), options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT))
-            return if (room >= LARGE) large(context) else small(context)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) return RemoteViews(mapOf(SizeF(1f, 1f) to small(context, false), SizeF(WIDE, 1f) to small(context, true), SizeF(LARGE, LARGE) to large(context)))
+            val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+            return if (minOf(width, options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)) >= LARGE) large(context) else small(context, width >= WIDE)
         }
 
         private fun large(context: Context) = RemoteViews(context.packageName, R.layout.clock_widget_large).opens(context)
 
-        private fun small(context: Context) = RemoteViews(context.packageName, R.layout.clock_widget).opens(context).apply {
-            setLightBackgroundLayoutId(R.layout.clock_widget_light)
+        private fun small(context: Context, wide: Boolean) = RemoteViews(context.packageName, if (wide) R.layout.clock_widget_wide else R.layout.clock_widget).opens(context).apply {
+            setLightBackgroundLayoutId(if (wide) R.layout.clock_widget_wide_light else R.layout.clock_widget_light)
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return@apply
-            val size = ICON * context.graph.settings.settings.value.clockSize / 100
+            val size = (if (wide) ICON_WIDE else ICON) * context.graph.settings.settings.value.clockSize / 100
             setViewLayoutWidth(R.id.clock, size, TypedValue.COMPLEX_UNIT_DIP)
             setViewLayoutHeight(R.id.clock, size, TypedValue.COMPLEX_UNIT_DIP)
         }

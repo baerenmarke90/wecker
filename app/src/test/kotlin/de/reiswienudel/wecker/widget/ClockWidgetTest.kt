@@ -14,6 +14,7 @@ import de.reiswienudel.wecker.Tab
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -29,19 +30,24 @@ class ClockWidgetTest {
         return ClockWidget.views(context, options).apply(context, FrameLayout(context))
     }
 
-    /** Auf einem Pixel bekommt ein Widget nur rund 58 dp. Die Uhr bleibt trotzdem so breit wie ein App-Symbol, und der Name passt hin. */
-    @Test fun aufEinemFeldSoGrossWieEinSymbol() {
+    /** Wie viel Platz ein Feld gibt, ist je Startbildschirm verschieden. Die Uhr bleibt so breit wie die Symbole dort, und der Name passt hin. */
+    private fun check(view: View, width: Int, height: Int, icon: Float) {
         val density = context.resources.displayMetrics.density
-        val view = show(58, 90)
-        view.measure(View.MeasureSpec.makeMeasureSpec((58 * density).toInt(), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec((90 * density).toInt(), View.MeasureSpec.EXACTLY))
+        view.measure(View.MeasureSpec.makeMeasureSpec((width * density).toInt(), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec((height * density).toInt(), View.MeasureSpec.EXACTLY))
         view.layout(0, 0, view.measuredWidth, view.measuredHeight)
         val clock = view.findViewById<View>(R.id.clock)
-        assertEquals(54.5f * density, clock.width.toFloat(), 1f)
+        assertEquals(icon * density, clock.width.toFloat(), 1f)
         assertEquals(clock.width, clock.height)
+        assertTrue("oben nicht abgeschnitten", clock.top >= 0)
         val name = (view as android.widget.LinearLayout).getChildAt(1) as TextView
         assertEquals(context.getString(R.string.app_name), name.text.toString())
         assertEquals("nicht abgeschnitten", name.text.length, name.layout.getLineEnd(0))
+        assertTrue(name.bottom <= view.height)
     }
+
+    @Test fun imEngenRasterSoGrossWieEinSymbol() = check(show(58, 97), 58, 97, 54.5f)
+
+    @Test @Config(sdk = [29]) fun imWeitenRasterGroesser() = check(show(88, 97), 88, 97, 60.3f)
 
     @Test @Config(sdk = [29]) fun grossGezogenOhneNamen() {
         assertNull(show(200, 200).findViewById<View>(R.id.clock))
