@@ -190,4 +190,21 @@
     <string name="website">Webseite</string>
     <string name="privacy_policy">Datenschutz</string>
     <string name="privacy_url">https://reiswienudel.de/wecker-datenschutz/</string>
+    <string name="widget">Uhr</string>
+    <string name="widget_pin">Uhr auf den Startbildschirm</string>
+    <string name="widget_text">Sieht aus wie das App-Symbol, mit laufenden Zeigern</string>
+    <string name="widget_size">Größe der Uhr auf dem Startbildschirm</string>
+    <string name="percent">%1$d %%</string>
+    <string name="our_apps">Weitere Apps von uns</string>
+    <string name="our_apps_sub">Finanzen, Kalender, Notizen, E-Mail, Kontakte und Rechner</string>
+    <string name="our_apps_text">Auch von Reis wie Nudel. Ein Tipp öffnet den Play Store.</string>
+    <string name="our_apps_all">Alle Apps im Play Store ansehen</string>
+    <string name="dashi_use">Haushaltsbuch und Budget</string>
+    <string name="calyni_use">Kalender und Aufgaben</string>
+    <string name="notoli_use">Notizen und Checklisten</string>
+    <string name="senpli_use">E-Mail und Posteingang</string>
+    <string name="contacts">Kontakte</string>
+    <string name="contacts_use">Adressbuch mit Abgleich</string>
+    <string name="calculator">Rechner</string>
+    <string name="calculator_use">Taschenrechner mit Notizen und Verlauf</string>
 </resources>

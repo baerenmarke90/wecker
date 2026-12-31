@@ -26,6 +26,8 @@ data class Settings(
     val nightAt: Int = 21 * 60,
     /** Das zuletzt gewählte Bundesland, Vorschlag für den nächsten Wecker. */
     val region: Region = Region.ALL,
+    /** Größe der Uhr auf dem Startbildschirm in Prozent. Wie groß dort die App-Symbole sind, verrät Android nicht. */
+    val clockSize: Int = 100,
 ) {
     /** Der letzte Tag der Pause, solange sie läuft. */
     fun pause(today: LocalDate = LocalDate.now()): LocalDate? = pausedUntil?.let(LocalDate::ofEpochDay)?.takeIf { it >= today }
@@ -50,6 +52,7 @@ class SettingsStore(context: Context) {
         night = prefs.getBoolean("night", true),
         nightAt = prefs.getInt("night_at", 21 * 60),
         region = Region.entries.firstOrNull { it.name == prefs.getString("region", null) } ?: Region.ALL,
+        clockSize = prefs.getInt("clock_size", 100),
     )
 
     fun update(change: (Settings) -> Settings) {
@@ -63,6 +66,7 @@ class SettingsStore(context: Context) {
             putBoolean("night", new.night)
             putInt("night_at", new.nightAt)
             putString("region", new.region.name)
+            putInt("clock_size", new.clockSize)
             if (new.pausedUntil != null) putLong("pause", new.pausedUntil) else remove("pause")
         }
         state.value = new

@@ -7,10 +7,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import de.reiswienudel.optik.Group
 import de.reiswienudel.optik.Note
 import de.reiswienudel.optik.Page
@@ -23,20 +26,25 @@ import de.reiswienudel.wecker.BuildConfig
 import de.reiswienudel.wecker.Graph
 import de.reiswienudel.wecker.R
 import de.reiswienudel.wecker.settings.Settings
+import de.reiswienudel.wecker.widget.ClockWidget
 import kotlinx.coroutines.launch
 import de.reiswienudel.optik.R as O
 
 @Composable
 fun SettingsScreen(graph: Graph, onBack: () -> Unit, onAbout: () -> Unit) {
     val settings by graph.settings.settings.collectAsState()
+    val context = LocalContext.current.applicationContext
+    var placed by remember { mutableStateOf(false) }
+    // Auch gleich nach dem Hinlegen.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { placed = ClockWidget.placed(context) }
     SettingsContent(settings, { change ->
         graph.settings.update(change)
-        graph.scope.launch { graph.alarms.planDawn(); graph.planNight() }
-    }, onBack, onAbout)
+        graph.scope.launch { graph.alarms.planDawn(); graph.planNight(); ClockWidget.refresh(context) }
+    }, onBack, onAbout, placed)
 }
 
 @Composable
-fun SettingsContent(settings: Settings, update: ((Settings) -> Settings) -> Unit, onBack: () -> Unit, onAbout: () -> Unit) = Page(stringResource(R.string.settings), onBack) {
+fun SettingsContent(settings: Settings, update: ((Settings) -> Settings) -> Unit, onBack: () -> Unit, onAbout: () -> Unit, clockPlaced: Boolean = false) = Page(stringResource(R.string.settings), onBack) {
     val minutes: @Composable (Int) -> String = { stringResource(R.string.span_minutes, it) }
     SectionHeader(stringResource(R.string.ringing))
     Group(
@@ -58,6 +66,7 @@ fun SettingsContent(settings: Settings, update: ((Settings) -> Settings) -> Unit
         if (!settings.night) null else { { RowItem(stringResource(R.string.time), TimeTexts.time(LocalContext.current, settings.nightAt), O.drawable.lucide_clock, onClick = { pickNight = true }) } },
     )
     if (pickNight) ClockDialog(settings.nightAt, { new -> update { it.copy(nightAt = new) }; pickNight = false }, { pickNight = false })
+    val context = LocalContext.current
     SectionHeader(stringResource(R.string.general))
     Group(
         {
@@ -67,6 +76,8 @@ fun SettingsContent(settings: Settings, update: ((Settings) -> Settings) -> Unit
                 { new -> update { it.copy(theme = new) } }, icon = O.drawable.lucide_sun_moon,
             )
         },
+        if (!remember { ClockWidget.canPin(context) }) null else { { RowItem(stringResource(R.string.widget_pin), stringResource(R.string.widget_text), O.drawable.lucide_alarm_clock, onClick = { ClockWidget.pin(context) }) } },
+        if (!clockPlaced) null else { { SelectRow(stringResource(R.string.widget_size), ClockWidget.SIZES, settings.clockSize, { stringResource(R.string.percent, it) }, { new -> update { it.copy(clockSize = new) } }, icon = O.drawable.lucide_sliders_horizontal) } },
         { RowItem(stringResource(R.string.about), icon = O.drawable.lucide_info, onClick = onAbout) },
     )
     Note(stringResource(R.string.move_note))
@@ -74,7 +85,7 @@ fun SettingsContent(settings: Settings, update: ((Settings) -> Settings) -> Unit
 
 /** Herkunft, Lizenz und Quellcode. Die GPL verlangt diese Angaben gut sichtbar in der App. */
 @Composable
-fun AboutScreen(onBack: () -> Unit, onLicenses: () -> Unit) {
+fun AboutScreen(onBack: () -> Unit, onLicenses: () -> Unit, onOurApps: () -> Unit) {
     val web = openWeb()
     val privacy = stringResource(R.string.privacy_url)
     Page(stringResource(R.string.about), onBack) {
@@ -87,6 +98,7 @@ fun AboutScreen(onBack: () -> Unit, onLicenses: () -> Unit) {
         )
         Note(stringResource(R.string.no_warranty))
         Note(stringResource(R.string.privacy))
+        Group({ RowItem(stringResource(R.string.our_apps), stringResource(R.string.our_apps_sub), O.drawable.lucide_smartphone, onClick = onOurApps) })
     }
 }
 

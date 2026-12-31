@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Leer: Das Zifferblatt liegt als Bild darunter. Die Größe gibt den Zeigern ihren Platz. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="400dp" android:height="400dp" android:viewportWidth="72" android:viewportHeight="72">
+    <path android:pathData="M0,0h72v72h-72z" android:fillColor="#00000000" />
+</vector>

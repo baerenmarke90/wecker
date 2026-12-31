@@ -108,6 +108,38 @@ class ScreensTest {
         rule.onNodeWithText("21:00").assertDoesNotExist()
     }
 
+    @Test fun uhrMitSekundenUndOhneBeimVorlesen() {
+        var now by mutableStateOf(java.time.LocalDateTime.of(2026, 12, 31, 14, 5, 9).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli())
+        rule.setContent { OptikTheme(dynamic = false) { NowClockContent(now) } }
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        android.provider.Settings.System.putString(context.contentResolver, android.provider.Settings.System.TIME_12_24, "24")
+        assertEquals("14:05:09", TimeTexts.timeWithSeconds(context, now))
+        now += 51_000
+        rule.onNodeWithContentDescription("14:06, Donnerstag, 31. Dezember").assertIsDisplayed()
+    }
+
+    @Test fun groesseDerUhrNurWennSieLiegt() {
+        var settings by mutableStateOf(de.reiswienudel.wecker.settings.Settings())
+        var placed by mutableStateOf(false)
+        rule.setContent { OptikTheme(dynamic = false) { SettingsContent(settings, { settings = it(settings) }, {}, {}, placed) } }
+        rule.onNodeWithText("Größe der Uhr auf dem Startbildschirm").assertDoesNotExist()
+        placed = true
+        rule.onNodeWithText("Größe der Uhr auf dem Startbildschirm").performScrollTo().performClick()
+        rule.onNodeWithText("92\u00a0%").performScrollTo().performClick()
+        assertEquals(92, settings.clockSize)
+        val sides = de.reiswienudel.wecker.widget.ClockWidget.SIZES.map(de.reiswienudel.wecker.widget.ClockWidget::side)
+        assertEquals("je größer, desto schmaler der Rand, nie unter null", sides.sortedDescending(), sides)
+        assertTrue(sides.last() > 0)
+    }
+
+    @Test fun weitereAppsOeffnenDenPlayStore() {
+        val opened = mutableListOf<String>()
+        rule.setContent { OptikTheme(dynamic = false) { OurAppsScreen({}, { opened += it }) } }
+        for (name in listOf("Dashi", "Calyni", "Notoli", "Senpli", "Kontakte", "Rechner", "Alle Apps im Play Store ansehen")) rule.onNodeWithText(name).performScrollTo().performClick()
+        assertEquals(listOf("dashi", "kalender", "notizen", "mail", "kontakte", "rechner").map { "https://play.google.com/store/apps/details?id=de.reiswienudel.$it" }, opened.dropLast(1))
+        assertEquals("https://play.google.com/store/apps/developer?id=Reis+wie+Nudel+%7C+Philipp+Reis", opened.last())
+    }
+
     /** Die Schrift muss auf jeder Stufe des Hellwerdens lesbar sein. */
     @Test fun hellWerdenBleibtLesbar() {
         for (i in 0..100) {

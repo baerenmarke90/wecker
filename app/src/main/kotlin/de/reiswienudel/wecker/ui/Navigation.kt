@@ -24,6 +24,7 @@ private const val ALARM = "alarm/{id}"
 private const val TIMER = "timer"
 private const val SETTINGS = "settings"
 private const val ABOUT = "about"
+private const val OUR_APPS = "our_apps"
 private const val LICENSES = "licenses"
 private const val LICENSE = "license/{id}"
 
@@ -57,7 +58,8 @@ fun WeckerNavigation(graph: Graph, requested: Target?, onHandled: () -> Unit) {
             composable(ALARM, listOf(navArgument("id") { type = NavType.IntType })) { AlarmEditScreen(graph, it.arguments?.getInt("id") ?: 0, messages, back) }
             composable(TIMER) { TimerNewScreen(graph, back) }
             composable(SETTINGS) { SettingsScreen(graph, back) { nav.navigate(ABOUT) } }
-            composable(ABOUT) { AboutScreen(back) { nav.navigate(LICENSES) } }
+            composable(ABOUT) { AboutScreen(back, { nav.navigate(LICENSES) }) { nav.navigate(OUR_APPS) } }
+            composable(OUR_APPS) { OurAppsScreen(back) }
             composable(LICENSES) { LicensesScreen(back) { nav.navigate("license/$it") } }
             composable(LICENSE) { LicenseScreen(it.arguments?.getString("id").orEmpty(), back) }
         }

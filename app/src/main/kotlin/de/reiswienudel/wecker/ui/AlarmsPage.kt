@@ -99,13 +99,17 @@ fun TabPage(title: String, sub: String?, scroll: ScrollableState, onSettings: ()
 
 /** Die Uhr für die Anzeige, neu zu jeder vollen Minute, solange die Seite zu sehen ist. */
 @Composable
-fun rememberMinute(): State<Long> {
+fun rememberMinute(): State<Long> = rememberNow(60_000)
+
+/** Die Uhr, neu zu jedem vollen [step] in Millisekunden. */
+@Composable
+fun rememberNow(step: Long): State<Long> {
     val owner = LocalLifecycleOwner.current
-    return produceState(System.currentTimeMillis(), owner) {
+    return produceState(System.currentTimeMillis(), owner, step) {
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 value = System.currentTimeMillis()
-                delay(60_000 - value % 60_000 + 20)
+                delay(step - value % step + 20)
             }
         }
     }
@@ -181,17 +185,23 @@ fun AlarmsContent(
     }
     // Kommt oben eine Zeile dazu, hält die Liste sonst an ihrer alten ersten fest, und die neue steht unsichtbar darüber.
     val above = obstacles.size + (if (pausedUntil != null) 1 else 0) + (if (event != null) 1 else 0)
-    LaunchedEffect(above) { if (above > 0 && list.firstVisibleItemIndex <= above) list.animateScrollToItem(0) }
+    LaunchedEffect(above) { if (above > 0 && list.firstVisibleItemIndex <= above + 1) list.animateScrollToItem(0) } // eins mehr: ganz oben steht die Uhr
     TabPage(
         stringResource(R.string.alarms), sub, list, onSettings,
         actions = { if (pausedUntil != null || alarms?.any { it.repeats } == true) IcoButton(R.drawable.lucide_tree_palm, stringResource(R.string.pause_start), onClick = { pickPause = true }) },
         add = { if (alarms != null) AddButton(stringResource(R.string.new_alarm)) { onAlarm(0) } },
     ) {
         if (empty) {
-            EmptyScroll { EmptyState(O.drawable.lucide_alarm_clock, stringResource(R.string.no_alarms), text = stringResource(R.string.no_alarms_text)) }
+            EmptyScroll {
+                Column {
+                    NowClock(Modifier.padding(horizontal = OptikSize.inset).padding(top = 8.dp))
+                    EmptyState(O.drawable.lucide_alarm_clock, stringResource(R.string.no_alarms), text = stringResource(R.string.no_alarms_text), top = 32.dp)
+                }
+            }
         } else BoxWithConstraints(Modifier.fillMaxSize()) {
             val side = ((maxWidth - ContentWidth) / 2).coerceAtLeast(0.dp) + OptikSize.inset
             LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(start = side, end = side, top = 8.dp, bottom = 96.dp)) {
+                item(key = "uhr") { NowClock() }
                 if (pausedUntil != null) item(key = "pause") {
                     val next = alarms.orEmpty().filter { it.enabled && it.repeats }.mapNotNull { it.nextAt }.minOrNull()
                     val after = if (next != null) stringResource(R.string.pause_next, TimeTexts.dayAndTime(context, next)) else stringResource(R.string.pause_none)

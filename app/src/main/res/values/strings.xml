@@ -190,4 +190,25 @@
     <string name="website">Website</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="privacy_url">https://reiswienudel.de/wecker-privacy/</string>
+    <string name="widget">Clock</string>
+    <string name="widget_pin">Clock on the home screen</string>
+    <string name="widget_text">Looks like the app icon, with moving hands</string>
+    <string name="widget_size">Size of the home screen clock</string>
+    <string name="percent">%1$d%%</string>
+    <string name="our_apps">More apps from us</string>
+    <string name="our_apps_sub">Money, calendar, notes, email, contacts and calculator</string>
+    <string name="our_apps_text">Also from Reis wie Nudel. Tapping one opens the Play Store.</string>
+    <string name="our_apps_all">See all apps in the Play Store</string>
+    <string name="dashi_use">Household budget</string>
+    <string name="calyni_use">Calendar and tasks</string>
+    <string name="notoli_use">Notes and checklists</string>
+    <string name="senpli_use">Email and inbox</string>
+    <string name="contacts">Contacts</string>
+    <string name="contacts_use">Address book with sync</string>
+    <string name="calculator">Calculator</string>
+    <string name="calculator_use">Calculator with notes and history</string>
+    <string name="dashi" translatable="false">Dashi</string>
+    <string name="calyni" translatable="false">Calyni</string>
+    <string name="notoli" translatable="false">Notoli</string>
+    <string name="senpli" translatable="false">Senpli</string>
 </resources>

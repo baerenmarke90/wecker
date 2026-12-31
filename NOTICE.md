@@ -14,7 +14,7 @@ Die ganze App steht unter der GPL-3.0. Es gibt keine Gewährleistung.
 
 Unsere Änderungen stehen unter der GNU General Public License, **nur Fassung 3** (GPL-3.0-only).
 
-**Name und App-Symbol:** „Reis wie Nudel“ und das Symbol dieser App (`ic_launcher*`) sind Kennzeichen. Nach Abschnitt 7 Buchstabe e der GPL geben wir keine Rechte, sie als Kennzeichen zu nutzen. Wer die App ändert und weitergibt, nimmt bitte einen eigenen Namen und ein eigenes Symbol.
+**Namen und App-Symbole von Reis wie Nudel** sind Kennzeichen: „Reis wie Nudel“, das Symbol dieser App (`ic_launcher*`) und die Namen und Symbole unserer anderen Apps (`app/src/main/res/drawable-nodpi/app_*.webp`). Nach Abschnitt 7 Buchstabe e der GPL geben wir keine Rechte, sie als Kennzeichen zu nutzen. Wer die App ändert und weitergibt, nimmt bitte einen eigenen Namen und ein eigenes Symbol.
 
 Der Name Fossify, das Logo und die Spendenlinks gehören nicht zu dieser App. Fossify hat mit ihr nichts zu tun.
 
@@ -24,5 +24,7 @@ Der Name Fossify, das Logo und die Spendenlinks gehören nicht zu dieser App. Fo
 - **Geändert:** Weckzeiten, Klingeln, Neustart, Timer, Stoppuhr, Datenbank, Mitteilungen, Manifest, Texte, Bau. Jede Datei aus der Vorlage nennt oben ihre Herkunft und was sich geändert hat.
 - **Entfernt:** Weltuhr, Widgets, Export und Import, Farbauswahl, bunte App-Symbole, Hinweis zehn Minuten vor dem Wecken, Wecker aus anderen Apps stellen, `org.fossify:commons`, EventBus,
   alle Übersetzungen außer Deutsch und Englisch, `.github`, `.fossify`, `fastlane`, `graphics` und die Prüfregeln von detekt. In der Historie sind sie weiter zu finden.
+
+**Dazugekommen am 31.12.2026:** laufende Uhr auf der Wecker-Seite, Links zu unseren anderen Apps.
 
 Alle Bestandteile und ihre Lizenzen: [docs/lizenzen.md](docs/lizenzen.md). Die Änderungsliste der Vorlage: [docs/vorlage-changelog.md](docs/vorlage-changelog.md).

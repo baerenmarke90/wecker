@@ -25,7 +25,9 @@ import de.reiswienudel.wecker.ring.RingActivity
 import de.reiswienudel.wecker.ring.RingState
 import de.reiswienudel.wecker.ui.Obstacle
 import de.reiswienudel.wecker.ui.WeckerNavigation
+import de.reiswienudel.wecker.widget.ClockWidget
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /** Die Seiten von links nach rechts, wie in der Leiste. */
@@ -47,6 +49,7 @@ class HauptActivity : ComponentActivity() {
         }
         enableEdgeToEdge()
         if (savedInstanceState == null) requested.value = intent.target()
+        lifecycleScope.launch(Dispatchers.Default) { ClockWidget.refresh(applicationContext) }
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { showRinging() } }
         setContent {
             val settings by graph.settings.settings.collectAsState()
