@@ -27,6 +27,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
@@ -52,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.repeatOnLifecycle
 import de.reiswienudel.optik.AskDialog
 import de.reiswienudel.optik.EmptyState
@@ -63,6 +65,7 @@ import de.reiswienudel.optik.Optik
 import de.reiswienudel.optik.OptikSize
 import de.reiswienudel.optik.OptikType
 import de.reiswienudel.optik.Page
+import de.reiswienudel.optik.R as O
 import de.reiswienudel.optik.RowItem
 import de.reiswienudel.wecker.Graph
 import de.reiswienudel.wecker.R
@@ -75,7 +78,6 @@ import de.reiswienudel.wecker.timer.DurationInput
 import de.reiswienudel.wecker.timer.TimerPlan
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import de.reiswienudel.optik.R as O
 
 /** Die Uhren für eine laufende Anzeige, alle [step] Millisekunden neu. Steht still, wenn nichts läuft oder die Seite nicht zu sehen ist. */
 @Composable
@@ -216,12 +218,14 @@ private fun TimerRow(timer: Timer, face: Face, left: Long, onToggle: () -> Unit,
             style = OptikType.subhead, color = face.sub,
         )
         if (timer.state != TimerState.IDLE) {
-            // Die Welle läuft, solange der Timer läuft. Angehalten oder ohne Animationen am Handy ist es ein gerader Balken.
-            val wave = timer.state == TimerState.RUNNING && ValueAnimator.areAnimatorsEnabled()
+            // Die Welle läuft, solange der Timer läuft und die Seite zu sehen ist. Angehalten oder ohne Animationen am Handy ist es ein gerader Balken.
+            val shown by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+            val wave = timer.state == TimerState.RUNNING && shown == Lifecycle.State.RESUMED && ValueAnimator.areAnimatorsEnabled()
             val part = (left.toFloat() / timer.length).coerceIn(0f, 1f)
             LinearWavyProgressIndicator(
                 { part }, Modifier.fillMaxWidth().padding(top = 8.dp).clearAndSetSemantics {}, // Vorgelesen wird die Restzeit.
                 color = face.action, trackColor = face.sub.copy(alpha = 0.3f), amplitude = { if (wave) 1f else 0f },
+                waveSpeed = if (wave) WavyProgressIndicatorDefaults.LinearDeterminateWavelength else 0.dp, // Flach allein reicht nicht: Sie liefe unsichtbar weiter.
             )
         }
     }

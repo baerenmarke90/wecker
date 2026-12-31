@@ -31,8 +31,6 @@ import de.reiswienudel.wecker.data.SILENT
 import de.reiswienudel.wecker.ring.RingItem
 import de.reiswienudel.wecker.ring.RingKind
 import de.reiswienudel.wecker.testGraph
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -41,6 +39,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "de-w411dp-h891dp")
@@ -209,6 +209,20 @@ class ScreensTest {
         rule.onNodeWithContentDescription("10:00").assertIsOn()
         rule.onNodeWithContentDescription("07:00 Arbeit").assertIsOn().performClick()
         assertEquals(1 to false, toggled)
+    }
+
+    @Test fun nichtSichtbareSeitenRuhen() {
+        var rest by mutableStateOf(true)
+        var ticks = 0
+        val time = TestTime("2026-12-31T22:00")
+        rule.setContent { Resting(rest) { rememberTicks(true, 100) { ticks++; time.clocks() } } }
+        fun later(): Int { val before = ticks; rule.mainClock.advanceTimeBy(2_000); rule.waitForIdle(); return ticks - before }
+        rule.waitForIdle()
+        assertEquals("nicht zu sehen", 0, later())
+        rest = false; rule.waitForIdle()
+        assertTrue("zu sehen", later() >= 10)
+        rest = true; rule.waitForIdle()
+        assertEquals("wieder weg", 0, later())
     }
 
     @Test fun nichtStoerenMitUndOhneWecker() {

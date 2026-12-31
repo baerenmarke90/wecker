@@ -17,9 +17,11 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,16 +32,20 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.rememberLifecycleOwner
 import de.reiswienudel.optik.AskDialog
 import de.reiswienudel.optik.Ico
 import de.reiswienudel.optik.MessageHost
 import de.reiswienudel.optik.Optik
+import de.reiswienudel.optik.R as O
 import de.reiswienudel.wecker.Graph
 import de.reiswienudel.wecker.R
 import de.reiswienudel.wecker.Tab
 import de.reiswienudel.wecker.settings.Moved
+import kotlin.math.abs
 import kotlinx.coroutines.launch
-import de.reiswienudel.optik.R as O
 
 /** Eine Meldung unten, mit [undo] auch „Rückgängig“. */
 class Message(val text: String, val undo: (() -> Unit)? = null)
@@ -82,6 +88,11 @@ private val PAGES = listOf(
     Page(Tab.TIMERS, R.drawable.ic_hourglass, R.string.timer),
     Page(Tab.STOPWATCH, R.drawable.ic_stopwatch, R.string.stopwatch),
 )
+
+/** Mit [rest] stehen Uhren, Sterne und Wellen im Inhalt still. Das spart Akku. */
+@Composable
+fun Resting(rest: Boolean, content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalLifecycleOwner provides rememberLifecycleOwner(if (rest) Lifecycle.State.CREATED else Lifecycle.State.RESUMED), content = content)
 
 /** Die drei Seiten mit der unteren Leiste. */
 @Composable
@@ -126,10 +137,14 @@ fun HomeScreen(graph: Graph, messages: Messages, requested: Tab?, onHandled: () 
         val below = PaddingValues(bottom = padding.calculateBottomPadding())
         Box(Modifier.padding(below).consumeWindowInsets(below).fillMaxSize()) {
             HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1) { i ->
-                when (PAGES[i].tab) {
-                    Tab.ALARMS -> AlarmsPage(graph, messages, onAlarm, onSettings)
-                    Tab.TIMERS -> TimersPage(graph, messages, onTimer, onSettings)
-                    Tab.STOPWATCH -> StopwatchPage(graph, onSettings)
+                // Die Nachbarseiten stehen fürs Wischen bereit, ruhen aber, bis etwas von ihnen zu sehen ist.
+                val seen by remember(pager, i) { derivedStateOf { abs(pager.currentPage + pager.currentPageOffsetFraction - i) < 1f } }
+                Resting(!seen) {
+                    when (PAGES[i].tab) {
+                        Tab.ALARMS -> AlarmsPage(graph, messages, onAlarm, onSettings)
+                        Tab.TIMERS -> TimersPage(graph, messages, onTimer, onSettings)
+                        Tab.STOPWATCH -> StopwatchPage(graph, onSettings)
+                    }
                 }
             }
             val moved by graph.settings.moved.collectAsState()
