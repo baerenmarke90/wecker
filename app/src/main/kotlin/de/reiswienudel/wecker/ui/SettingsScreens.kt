@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
 import de.reiswienudel.optik.R as O
 
 @Composable
-fun SettingsScreen(graph: Graph, onBack: () -> Unit, onAbout: () -> Unit) {
+fun SettingsScreen(graph: Graph, onBack: () -> Unit, onClock: () -> Unit, onReport: () -> Unit, onAbout: () -> Unit) {
     val settings by graph.settings.settings.collectAsState()
     val context = LocalContext.current.applicationContext
     var placed by remember { mutableStateOf(false) }
@@ -39,12 +39,12 @@ fun SettingsScreen(graph: Graph, onBack: () -> Unit, onAbout: () -> Unit) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { placed = ClockWidget.canResize && ClockWidget.placed(context) }
     SettingsContent(settings, { change ->
         graph.settings.update(change)
-        graph.scope.launch { graph.alarms.planDawn(); graph.planNight(); ClockWidget.refresh(context) }
-    }, onBack, onAbout, placed)
+        graph.scope.launch { graph.alarms.planDawn(); graph.planNight() }
+    }, onBack, onAbout, placed, onClock, onReport)
 }
 
 @Composable
-fun SettingsContent(settings: Settings, update: ((Settings) -> Settings) -> Unit, onBack: () -> Unit, onAbout: () -> Unit, clockPlaced: Boolean = false) = Page(stringResource(R.string.settings), onBack) {
+fun SettingsContent(settings: Settings, update: ((Settings) -> Settings) -> Unit, onBack: () -> Unit, onAbout: () -> Unit, clockPlaced: Boolean = false, onClock: () -> Unit = {}, onReport: () -> Unit = {}, open: (String) -> Unit = openWeb()) = Page(stringResource(R.string.settings), onBack) {
     val minutes: @Composable (Int) -> String = { stringResource(R.string.span_minutes, it) }
     SectionHeader(stringResource(R.string.ringing))
     Group(
@@ -77,7 +77,9 @@ fun SettingsContent(settings: Settings, update: ((Settings) -> Settings) -> Unit
             )
         },
         if (!remember { ClockWidget.canPin(context) }) null else { { RowItem(stringResource(R.string.widget_pin), stringResource(R.string.widget_text), O.drawable.lucide_alarm_clock, onClick = { ClockWidget.pin(context) }) } },
-        if (!clockPlaced) null else { { SelectRow(stringResource(R.string.widget_size), ClockWidget.SIZES, settings.clockSize, { stringResource(R.string.percent, it) }, { new -> update { it.copy(clockSize = new) } }, icon = O.drawable.lucide_sliders_horizontal) } },
+        if (!clockPlaced) null else { { RowItem(stringResource(R.string.widget_tune), stringResource(R.string.widget_tune_text), O.drawable.lucide_sliders_horizontal, onClick = onClock) } },
+        { RowItem(stringResource(R.string.rate), stringResource(R.string.rate_text), O.drawable.lucide_star, onClick = { open(STORE_PAGE) }) },
+        { RowItem(stringResource(R.string.report), stringResource(R.string.report_text), O.drawable.lucide_message_circle, onClick = onReport) },
         { RowItem(stringResource(R.string.about), icon = O.drawable.lucide_info, onClick = onAbout) },
     )
     Note(stringResource(R.string.move_note))
@@ -101,6 +103,9 @@ fun AboutScreen(onBack: () -> Unit, onLicenses: () -> Unit, onOurApps: () -> Uni
         Group({ RowItem(stringResource(R.string.our_apps), stringResource(R.string.our_apps_sub), O.drawable.lucide_smartphone, onClick = onOurApps) })
     }
 }
+
+/** Unsere Seite im Play Store. Auch die Testfassung öffnet die der echten App, darum fest und ohne deren Endung. */
+internal const val STORE_PAGE = "https://play.google.com/store/apps/details?id=de.reiswienudel.wecker"
 
 private const val ORIGIN = "https://github.com/FossifyOrg/Clock"
 

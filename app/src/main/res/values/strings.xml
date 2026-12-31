@@ -71,7 +71,7 @@
     <string name="pause_named">Pause %1$s</string>
     <string name="reset_named">Reset %1$s</string>
     <string name="delete_named">Delete %1$s</string>
-    <string name="duration_display">%1$s h  %2$s min  %3$s s</string>
+    <string name="duration_display">%1$s h\u2002%2$s min\u2002%3$s s</string>
     <string name="no_time_yet">No time yet</string>
     <string name="delete_digit">Delete digit</string>
     <string name="ringing">Ringing</string>
@@ -190,13 +190,44 @@
     <string name="website">Website</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="privacy_url">https://reiswienudel.de/wecker-privacy/</string>
+    <string name="next_timer">Next one done at %1$s</string>
+    <string name="rate">Rate Alarm Clock</string>
+    <string name="rate_text">Opens our page in the Play Store</string>
+    <string name="report">Report a problem</string>
+    <string name="report_text">Writes us an email, you see everything first</string>
+    <string name="report_note">This is what the email says. You can still change it in your email app, and you send it yourself. The times and names of your alarms are not included.</string>
+    <string name="report_to">To %1$s</string>
+    <string name="report_subject">Alarm Clock %1$s: problem</string>
+    <string name="report_ask">What happened, and what did you expect?</string>
+    <string name="report_app">App: %1$s</string>
+    <string name="report_android">Android: %1$s</string>
+    <string name="report_device">Device: %1$s</string>
+    <string name="report_exact">Exact alarms allowed: %1$s</string>
+    <string name="report_notices">Notifications allowed: %1$s</string>
+    <string name="report_full">Full screen allowed: %1$s</string>
+    <string name="report_battery">Exempt from battery saving: %1$s</string>
+    <string name="report_open">Open in email app</string>
+    <string name="report_copy">Copy address and text</string>
+    <string name="report_no_mail">No email app is set up on this device. Copy the text and send it to %1$s.</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
     <string name="widget">Clock</string>
     <string name="widget_pin">Clock on the home screen</string>
     <string name="widget_text">Looks like the app icon, with moving hands</string>
-    <string name="widget_size">Size of the home screen clock</string>
+    <string name="widget_size">Size</string>
+    <string name="widget_tune">Adjust the clock</string>
+    <string name="widget_tune_text">Size, height and name on the home screen</string>
+    <string name="widget_tune_note">Every home screen draws its app icons a little differently. Match the clock to them here. Switch to your home screen now and then to compare.</string>
+    <string name="widget_shift">Height</string>
+    <string name="widget_shift_none">Centered</string>
+    <string name="widget_lower">%1$d lower</string>
+    <string name="widget_higher">%1$d higher</string>
+    <string name="widget_name">Name below</string>
+    <string name="widget_name_size">Text</string>
+    <string name="widget_reset">Reset</string>
     <string name="percent">%1$d%%</string>
     <string name="our_apps">More apps from us</string>
-    <string name="our_apps_sub">Money, calendar, notes, email, contacts and calculator</string>
+    <string name="our_apps_sub">Money, calendar, notes, email, contacts, calculator and keyboard</string>
     <string name="our_apps_text">Also from Reis wie Nudel. Tapping one opens the Play Store.</string>
     <string name="our_apps_all">See all apps in the Play Store</string>
     <string name="dashi_use">Household budget</string>
@@ -207,6 +238,8 @@
     <string name="contacts_use">Address book with sync</string>
     <string name="calculator">Calculator</string>
     <string name="calculator_use">Calculator with notes and history</string>
+    <string name="keyboard">Keyboard</string>
+    <string name="keyboard_use">Typing, private and offline</string>
     <string name="dashi" translatable="false">Dashi</string>
     <string name="calyni" translatable="false">Calyni</string>
     <string name="notoli" translatable="false">Notoli</string>

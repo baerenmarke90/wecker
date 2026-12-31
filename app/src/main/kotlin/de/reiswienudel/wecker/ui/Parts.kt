@@ -29,6 +29,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimeInput
@@ -41,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -71,7 +73,7 @@ fun BottomButton(text: String, enabled: Boolean = true, busy: Boolean = false, o
 
 /** „+“ unten rechts. */
 @Composable
-fun AddButton(label: String, onClick: () -> Unit) = FloatingActionButton(onClick) { Ico(O.drawable.lucide_plus, tint = LocalContentColor.current, label = label) }
+fun AddButton(label: String, onClick: () -> Unit) = FloatingActionButton(onClick, containerColor = MaterialTheme.colorScheme.tertiaryContainer, contentColor = MaterialTheme.colorScheme.onTertiaryContainer) { Ico(O.drawable.lucide_plus, tint = LocalContentColor.current, label = label) }
 
 /** Eine Zeile mit eigenem Inhalt, rechts [trailing]. Bei sehr großer Schrift steht es darunter, sonst bliebe für den Text kaum Platz. */
 @Composable
@@ -92,8 +94,8 @@ fun ValueRow(title: String, value: String, @DrawableRes icon: Int? = null) =
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun BigIcon(@DrawableRes icon: Int, modifier: Modifier = Modifier) =
-    Box(modifier.size(96.dp).background(Optik.colors.tonal, MaterialShapes.Cookie9Sided.toShape()), Alignment.Center) { Ico(icon, tint = Optik.colors.onTonal, size = 42.dp) }
+fun BigIcon(@DrawableRes icon: Int, modifier: Modifier = Modifier, area: Color = Optik.colors.tonal, tint: Color = Optik.colors.onTonal) =
+    Box(modifier.size(96.dp).background(area, MaterialShapes.Cookie9Sided.toShape()), Alignment.Center) { Ico(icon, tint = tint, size = 42.dp) }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

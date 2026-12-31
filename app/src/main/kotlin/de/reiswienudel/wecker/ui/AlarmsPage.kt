@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,6 +46,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -52,6 +54,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -80,22 +83,6 @@ import de.reiswienudel.optik.R as O
 
 /** Breiter wird der Inhalt nicht, auch nicht aufgeklappt oder im Querformat. */
 val ContentWidth = 640.dp
-
-/** Der Rahmen für Wecker, Timer und Stoppuhr. Wer in [content] scrollt, schiebt die Kopfzeile weg. [add] liegt unten rechts darüber. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun TabPage(title: String, sub: String?, scroll: ScrollableState, onSettings: () -> Unit, add: @Composable () -> Unit = {}, actions: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
-    val bar = rememberTopAppBarState()
-    // Ist nichts zu scrollen, bleibt die Kopfzeile stehen. Ist sie schon weg, lässt sie sich immer zurückholen.
-    val header = TopAppBarDefaults.enterAlwaysScrollBehavior(bar, canScroll = { bar.collapsedFraction > 0f || scroll.canScrollForward || scroll.canScrollBackward })
-    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)).nestedScroll(header.nestedScrollConnection)) {
-        Column(Modifier.fillMaxSize()) {
-            TopBar(title, sub = sub, scroll = header) { actions(); IcoButton(O.drawable.lucide_settings, stringResource(R.string.settings), onClick = onSettings) }
-            Box(Modifier.weight(1f).fillMaxWidth()) { content() }
-        }
-        Box(Modifier.align(Alignment.BottomEnd).padding(16.dp)) { add() }
-    }
-}
 
 /** Die Uhr für die Anzeige, neu zu jeder vollen Minute, solange die Seite zu sehen ist. */
 @Composable
@@ -185,23 +172,20 @@ fun AlarmsContent(
     }
     // Kommt oben eine Zeile dazu, hält die Liste sonst an ihrer alten ersten fest, und die neue steht unsichtbar darüber.
     val above = obstacles.size + (if (pausedUntil != null) 1 else 0) + (if (event != null) 1 else 0)
-    LaunchedEffect(above) { if (above > 0 && list.firstVisibleItemIndex <= above + 1) list.animateScrollToItem(0) } // eins mehr: ganz oben steht die Uhr
+    LaunchedEffect(above) { if (above > 0 && list.firstVisibleItemIndex <= above + 1) list.animateScrollToItem(0) } // eins mehr: ganz oben steht, wann es klingelt
     TabPage(
-        stringResource(R.string.alarms), sub, list, onSettings,
-        actions = { if (pausedUntil != null || alarms?.any { it.repeats } == true) IcoButton(R.drawable.lucide_tree_palm, stringResource(R.string.pause_start), onClick = { pickPause = true }) },
+        stringResource(R.string.alarms), sub, list, onSettings, tall = true, now = now,
+        marks = alarms.orEmpty().mapNotNull { it.triggerAt },
+        hero = { NowClock() },
+        actions = { if (pausedUntil != null || alarms?.any { it.repeats } == true) IcoButton(R.drawable.lucide_tree_palm, stringResource(R.string.pause_start), tint = Color.White, onClick = { pickPause = true }) },
         add = { if (alarms != null) AddButton(stringResource(R.string.new_alarm)) { onAlarm(0) } },
     ) {
         if (empty) {
-            EmptyScroll {
-                Column {
-                    NowClock(Modifier.padding(horizontal = OptikSize.inset).padding(top = 8.dp))
-                    EmptyState(O.drawable.lucide_alarm_clock, stringResource(R.string.no_alarms), text = stringResource(R.string.no_alarms_text), top = 32.dp)
-                }
-            }
+            EmptyScroll { EmptyState(O.drawable.lucide_alarm_clock, stringResource(R.string.no_alarms), text = stringResource(R.string.no_alarms_text), top = 40.dp) }
         } else BoxWithConstraints(Modifier.fillMaxSize()) {
             val side = ((maxWidth - ContentWidth) / 2).coerceAtLeast(0.dp) + OptikSize.inset
-            LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(start = side, end = side, top = 8.dp, bottom = 96.dp)) {
-                item(key = "uhr") { NowClock() }
+            LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(start = side, end = side, top = 20.dp, bottom = 96.dp)) {
+                item(key = "naechster") { if (sub != null) SheetTitle(sub) }
                 if (pausedUntil != null) item(key = "pause") {
                     val next = alarms.orEmpty().filter { it.enabled && it.repeats }.mapNotNull { it.nextAt }.minOrNull()
                     val after = if (next != null) stringResource(R.string.pause_next, TimeTexts.dayAndTime(context, next)) else stringResource(R.string.pause_none)
@@ -227,8 +211,11 @@ fun AlarmsContent(
                     }
                 }
                 val rows = alarms.orEmpty()
-                itemsIndexed(rows, { _, it -> it.id }) { i, it ->
-                    GroupSegment(i, rows.size, Modifier.animateItem().padding(bottom = OptikSize.gap)) { AlarmRow(it, now, pausedUntil, { onAlarm(it.id) }, { skip -> onSkip(it, skip) }) { on -> onToggle(it, on) } }
+                val first = rows.mapNotNull { it.triggerAt }.minOrNull()
+                itemsIndexed(rows, { _, it -> it.id }) { _, it ->
+                    val rank = if (!it.active) Rank.OFF else if (it.triggerAt == first) Rank.NEXT else Rank.ON
+                    val area by animateColorAsState(rank.face.area, label = "Karte")
+                    GroupSegment(0, 1, Modifier.animateItem().padding(bottom = CardGap), area) { AlarmRow(it, rank, now, pausedUntil, { onAlarm(it.id) }, { skip -> onSkip(it, skip) }) { on -> onToggle(it, on) } }
                 }
             }
         }
@@ -240,28 +227,29 @@ fun AlarmsContent(
 fun EmptyScroll(content: @Composable () -> Unit) = Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), Alignment.TopCenter) { content() }
 
 @Composable
-private fun AlarmRow(alarm: Alarm, now: Long, pausedUntil: Long?, onOpen: () -> Unit, onSkip: (Boolean) -> Unit, onToggle: (Boolean) -> Unit) {
+private fun AlarmRow(alarm: Alarm, rank: Rank, now: Long, pausedUntil: Long?, onOpen: () -> Unit, onSkip: (Boolean) -> Unit, onToggle: (Boolean) -> Unit) {
     val context = LocalContext.current
     val tick = rememberTick()
     val time = TimeTexts.time(context, alarm.minutes)
     val below = TimeTexts.below(context, alarm, pausedUntil = pausedUntil)
-    val color by animateColorAsState(if (alarm.active) Optik.colors.label else Optik.colors.secondaryLabel, label = "Wecker an")
+    val face = rank.face
+    val color by animateColorAsState(face.title, label = "Wecker an")
     TrailingRow(
         Modifier.clickable(onClickLabel = stringResource(R.string.edit), role = Role.Button, onClick = onOpen).padding(horizontal = 16.dp, vertical = 12.dp),
         trailing = {
             val spoken = listOf(time, alarm.label).filter { it.isNotEmpty() }.joinToString(" ")
-            Switch(alarm.active, { tick(); onToggle(it) }, Modifier.semantics { contentDescription = spoken }) // Zeile öffnet den Wecker, nur der Schalter schaltet
+            Switch(alarm.active, { tick(); onToggle(it) }, Modifier.semantics { contentDescription = spoken }, colors = switchOn(rank)) // Zeile öffnet den Wecker, nur der Schalter schaltet
         },
     ) {
-        Text(time, style = OptikType.largeTitle, color = color)
-        Text(below, style = OptikType.subhead, color = Optik.colors.secondaryLabel)
+        Text(time, style = OptikType.largeTitle.copy(fontSize = 36.sp, lineHeight = 44.sp), color = color)
+        Text(below, style = OptikType.subhead, color = face.sub)
         val silent = AlarmPlan.skipping(alarm, Instant.ofEpochMilli(now), ZoneId.systemDefault()) != null || AlarmPlan.holiday(alarm, Instant.ofEpochMilli(now), ZoneId.systemDefault(), pausedUntil) != null
         // In der Urlaubspause gibt es nichts auszulassen.
         val held = AlarmPlan.heldBack(alarm, Instant.ofEpochMilli(now), ZoneId.systemDefault(), pausedUntil)
         val offer = if (held) null else if (silent) stringResource(R.string.unskip) else TimeTexts.skipOffer(context, alarm, now)
         // Ausgelassen und zurückgenommen wechselt der Knopf nur den Text, beim Ausschalten klappt er weich weg.
         AnimatedVisibility(offer != null) {
-            TextButton({ tick(); onSkip(!silent) }, contentPadding = PaddingValues(vertical = 8.dp)) { Text(offer.orEmpty()) }
+            TextButton({ tick(); onSkip(!silent) }, contentPadding = PaddingValues(vertical = 8.dp), colors = ButtonDefaults.textButtonColors(contentColor = face.action)) { Text(offer.orEmpty()) }
         }
     }
 }

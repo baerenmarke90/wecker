@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -23,13 +24,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.reiswienudel.optik.GroupSegment
-import de.reiswienudel.optik.Optik
 import de.reiswienudel.optik.OptikSize
 import de.reiswienudel.optik.OptikType
 import de.reiswienudel.wecker.Graph
@@ -49,16 +51,17 @@ fun StopwatchContent(watch: Stopwatch, total: Long, onSettings: () -> Unit, onSt
     val list = rememberLazyListState()
     val tick = rememberTick()
     val comma = DecimalFormatSymbols.getInstance(TimeTexts.locale(LocalContext.current)).decimalSeparator
-    TabPage(stringResource(R.string.stopwatch), null, list, onSettings) {
+    TabPage(
+        stringResource(R.string.stopwatch), null, list, onSettings, tall = true,
+        hero = {
+            Text(
+                Stopwatch.clock(total, comma), Modifier.padding(top = 56.dp), Color.White, autoSize = TextAutoSize.StepBased(28.sp, 76.sp), maxLines = 1, softWrap = false,
+                style = OptikType.largeTitle.copy(fontSize = 76.sp, lineHeight = 84.sp, fontWeight = FontWeight(300), fontFeatureSettings = "tnum"), // große Zeit
+            )
+        },
+    ) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            LazyColumn(Modifier.weight(1f).widthIn(max = ContentWidth).fillMaxWidth(), list, contentPadding = PaddingValues(horizontal = OptikSize.inset, vertical = 8.dp)) {
-                item(key = "zeit") {
-                    Text(
-                        Stopwatch.clock(total, comma), Modifier.fillMaxWidth().padding(vertical = 32.dp),
-                        style = OptikType.largeTitle.copy(fontSize = 52.sp, lineHeight = 60.sp, fontFeatureSettings = "tnum"), // große Zeit
-                        color = if (watch.running) Optik.colors.accent else Optik.colors.label, textAlign = TextAlign.Center,
-                    )
-                }
+            LazyColumn(Modifier.weight(1f).widthIn(max = ContentWidth).fillMaxWidth(), list, contentPadding = PaddingValues(horizontal = OptikSize.inset, vertical = 20.dp)) {
                 val laps = watch.laps()
                 itemsIndexed(laps, { _, it -> it.number }) { i, it ->
                     GroupSegment(i, laps.size, Modifier.animateItem().padding(bottom = OptikSize.gap)) {

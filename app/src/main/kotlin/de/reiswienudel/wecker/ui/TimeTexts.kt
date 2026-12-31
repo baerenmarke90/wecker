@@ -32,8 +32,13 @@ object TimeTexts {
 
     fun time(context: Context, at: Long): String = time(context, Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalTime())
 
-    /** „14:05:09“, für die laufende Uhr. */
-    fun timeWithSeconds(context: Context, at: Long): String = format(context, at, if (DateFormat.is24HourFormat(context)) "Hms" else "hmsa")
+    /** Die laufende Uhr in zwei Teilen: „14:05“ groß und „09“ klein, mit 12 Stunden „2:05“ und „09 PM“. */
+    fun clock(context: Context, at: Long): Pair<String, String> {
+        val day = DateFormat.is24HourFormat(context)
+        val time = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault())
+        fun part(pattern: String) = DateTimeFormatter.ofPattern(pattern, locale(context)).format(time)
+        return part(if (day) "HH:mm" else "h:mm") to part(if (day) "ss" else "ss a")
+    }
 
     /** „Donnerstag, 31. Dezember“. */
     fun fullDay(context: Context, at: Long): String = format(context, at, "EEEEdMMMM")

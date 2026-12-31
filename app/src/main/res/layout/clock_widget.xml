@@ -6,7 +6,7 @@
     android:layout_height="match_parent"
     android:gravity="center"
     android:orientation="vertical"
-    android:paddingBottom="10.5dp">
+    android:paddingBottom="13dp">
 
     <FrameLayout
         android:id="@+id/clock"
@@ -16,12 +16,14 @@
         <include layout="@layout/clock_widget_clock" />
     </FrameLayout>
 
+    <!-- Die Höhe bestimmt die Schriftgröße. -->
     <TextView
+        android:id="@+id/name"
         android:layout_width="match_parent"
-        android:layout_height="18dp"
+        android:layout_height="15.5dp"
         android:layout_marginTop="7dp"
-        android:autoSizeMaxTextSize="11.5sp"
-        android:autoSizeMinTextSize="7sp"
+        android:autoSizeMaxTextSize="24sp"
+        android:autoSizeMinTextSize="6sp"
         android:autoSizeStepGranularity="0.5sp"
         android:autoSizeTextType="uniform"
         android:gravity="center_horizontal"

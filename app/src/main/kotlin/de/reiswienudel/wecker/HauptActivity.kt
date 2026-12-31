@@ -19,8 +19,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import de.reiswienudel.optik.OptikTheme
 import de.reiswienudel.optik.isDark
+import de.reiswienudel.wecker.ui.WeckerTheme
 import de.reiswienudel.wecker.ring.RingActivity
 import de.reiswienudel.wecker.ring.RingState
 import de.reiswienudel.wecker.ui.Obstacle
@@ -61,7 +61,7 @@ class HauptActivity : ComponentActivity() {
                 )
                 onDispose {}
             }
-            OptikTheme(dark) { WeckerNavigation(graph, requested.value) { requested.value = null } }
+            WeckerTheme(dark) { WeckerNavigation(graph, requested.value) { requested.value = null } }
         }
     }
 

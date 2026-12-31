@@ -15,8 +15,8 @@ android {
         applicationId = "de.reiswienudel.wecker"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1021
-        versionName = "1.2.1"
+        versionCode = 1030
+        versionName = "1.3.0"
     }
     androidResources {
         generateLocaleConfig = true

@@ -6,14 +6,16 @@ package de.reiswienudel.wecker.ring
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import android.graphics.Color
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.lifecycleScope
-import de.reiswienudel.optik.OptikTheme
 import de.reiswienudel.optik.isDark
+import de.reiswienudel.wecker.ui.WeckerTheme
 import de.reiswienudel.wecker.graph
 import de.reiswienudel.wecker.ui.RingScreen
 import kotlinx.coroutines.flow.first
@@ -27,7 +29,8 @@ class RingActivity : ComponentActivity() {
         setShowWhenLocked(true)
         setTurnScreenOn(true)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        enableEdgeToEdge()
+        // Dahinter liegt immer der Himmel, darum helle Symbole.
+        enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         // Wurde es vorher langsam hell, soll es beim Klingeln nicht wieder dunkler werden.
         if (System.currentTimeMillis() - graph.dawnFor in 0..120_000L) window.attributes = window.attributes.apply { screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL }
         lifecycleScope.launch {
@@ -41,7 +44,7 @@ class RingActivity : ComponentActivity() {
             val items by RingState.items.collectAsState()
             // Zurück schlösse nur den Bildschirm, und es klingelte weiter ohne sichtbaren Knopf.
             BackHandler {}
-            OptikTheme(settings.theme.isDark()) {
+            WeckerTheme(settings.theme.isDark()) {
                 RingScreen(items, settings.snoozeMinutes, onSnooze = { startService(RingService.snoozeIntent(this)) }, onStop = { startService(RingService.stopIntent(this)) })
             }
         }

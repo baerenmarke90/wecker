@@ -7,6 +7,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -48,6 +49,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -143,24 +145,28 @@ fun TimersContent(
     val list = rememberLazyListState()
     val empty = timers?.isEmpty() == true
     val now by rememberTicks(timers?.any { it.state == TimerState.RUNNING } == true, 200, clocks)
+    val context = LocalContext.current
+    val ends = timers?.filter { it.state == TimerState.RUNNING }?.minOfOrNull { TimerPlan.left(it, now) }?.let { stringResource(R.string.next_timer, TimeTexts.time(context, now.wall + it)) }
     TabPage(
-        stringResource(R.string.timer), null, list, onSettings,
+        stringResource(R.string.timer), ends, list, onSettings,
         add = { if (timers != null) AddButton(stringResource(R.string.new_timer), onNew) },
     ) {
         if (empty) {
             EmptyScroll {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (recent.isNotEmpty()) QuickTimers(recent, onQuick, Modifier.widthIn(max = ContentWidth).padding(horizontal = OptikSize.inset, vertical = 8.dp))
-                    EmptyState(R.drawable.ic_hourglass, stringResource(R.string.no_timers), text = stringResource(R.string.no_timers_text))
+                    if (recent.isNotEmpty()) QuickTimers(recent, onQuick, Modifier.widthIn(max = ContentWidth).padding(horizontal = OptikSize.inset).padding(top = 20.dp))
+                    EmptyState(R.drawable.ic_hourglass, stringResource(R.string.no_timers), text = stringResource(R.string.no_timers_text), top = 40.dp)
                 }
             }
         } else BoxWithConstraints(Modifier.fillMaxSize()) {
             val side = ((maxWidth - ContentWidth) / 2).coerceAtLeast(0.dp) + OptikSize.inset
-            LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(start = side, end = side, top = 8.dp, bottom = 96.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(start = side, end = side, top = 20.dp, bottom = 96.dp)) {
                 val rows = timers.orEmpty()
                 if (recent.isNotEmpty() && timers != null) item(key = "zuletzt") { QuickTimers(recent, onQuick, Modifier.padding(bottom = 16.dp)) }
-                itemsIndexed(rows, { _, it -> it.id }) { i, it ->
-                    GroupSegment(i, rows.size, Modifier.animateItem().padding(bottom = OptikSize.gap)) { TimerRow(it, TimerPlan.left(it, now), { onToggle(it) }, { onReset(it) }, { onDelete(it) }) }
+                itemsIndexed(rows, { _, it -> it.id }) { _, it ->
+                    val rank = when (it.state) { TimerState.IDLE -> Rank.OFF; TimerState.PAUSED -> Rank.ON; else -> Rank.NEXT }
+                    val area by animateColorAsState(rank.face.area, label = "Karte")
+                    GroupSegment(0, 1, Modifier.animateItem().padding(bottom = CardGap), area) { TimerRow(it, rank.face, TimerPlan.left(it, now), { onToggle(it) }, { onReset(it) }, { onDelete(it) }) }
                 }
             }
         }
@@ -183,7 +189,7 @@ private fun QuickTimers(recent: List<Long>, onQuick: (Long) -> Unit, modifier: M
 }
 
 @Composable
-private fun TimerRow(timer: Timer, left: Long, onToggle: () -> Unit, onReset: () -> Unit, onDelete: () -> Unit) {
+private fun TimerRow(timer: Timer, face: Face, left: Long, onToggle: () -> Unit, onReset: () -> Unit, onDelete: () -> Unit) {
     val context = LocalContext.current
     val tick = rememberTick()
     val length = TimeTexts.length(context, timer.length)
@@ -196,18 +202,18 @@ private fun TimerRow(timer: Timer, left: Long, onToggle: () -> Unit, onReset: ()
                 AnimatedContent(running, transitionSpec = { blend }, label = "Start oder Pause") {
                     IcoButton(
                         if (it) O.drawable.lucide_pause else O.drawable.lucide_play,
-                        stringResource(if (it) R.string.pause_named else R.string.start_named, name), tint = Optik.colors.accent, enabled = timer.state != TimerState.RINGING,
+                        stringResource(if (it) R.string.pause_named else R.string.start_named, name), tint = face.action, enabled = timer.state != TimerState.RINGING,
                     ) { tick(); onToggle() }
                 }
-                IcoButton(O.drawable.lucide_rotate_ccw, stringResource(R.string.reset_named, name), enabled = timer.state == TimerState.RUNNING || timer.state == TimerState.PAUSED, onClick = onReset)
-                IcoButton(O.drawable.lucide_trash_2, stringResource(R.string.delete_named, name), onClick = onDelete)
+                IcoButton(O.drawable.lucide_rotate_ccw, stringResource(R.string.reset_named, name), tint = face.title, enabled = timer.state == TimerState.RUNNING || timer.state == TimerState.PAUSED, onClick = onReset)
+                IcoButton(O.drawable.lucide_trash_2, stringResource(R.string.delete_named, name), tint = face.title, onClick = onDelete)
             }
         },
     ) {
-        Text(TimerPlan.clock(left), style = OptikType.largeTitle.copy(fontFeatureSettings = "tnum"), color = if (timer.state == TimerState.IDLE) Optik.colors.secondaryLabel else Optik.colors.label)
+        Text(TimerPlan.clock(left), style = OptikType.largeTitle.copy(fontSize = 36.sp, lineHeight = 44.sp, fontFeatureSettings = "tnum"), color = face.title)
         Text(
             listOfNotNull(timer.label.ifEmpty { null }, length, if (timer.state == TimerState.PAUSED) stringResource(R.string.paused) else null).joinToString(" · "),
-            style = OptikType.subhead, color = Optik.colors.secondaryLabel,
+            style = OptikType.subhead, color = face.sub,
         )
         if (timer.state != TimerState.IDLE) {
             // Die Welle läuft, solange der Timer läuft. Angehalten oder ohne Animationen am Handy ist es ein gerader Balken.
@@ -215,7 +221,7 @@ private fun TimerRow(timer: Timer, left: Long, onToggle: () -> Unit, onReset: ()
             val part = (left.toFloat() / timer.length).coerceIn(0f, 1f)
             LinearWavyProgressIndicator(
                 { part }, Modifier.fillMaxWidth().padding(top = 8.dp).clearAndSetSemantics {}, // Vorgelesen wird die Restzeit.
-                color = Optik.colors.accent, amplitude = { if (wave) 1f else 0f },
+                color = face.action, trackColor = face.sub.copy(alpha = 0.3f), amplitude = { if (wave) 1f else 0f },
             )
         }
     }

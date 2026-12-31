@@ -33,6 +33,7 @@ private val ourApps = listOf(
     OurApp(R.string.senpli, R.string.senpli_use, R.drawable.app_senpli, "de.reiswienudel.mail"),
     OurApp(R.string.contacts, R.string.contacts_use, R.drawable.app_kontakte, "de.reiswienudel.kontakte"),
     OurApp(R.string.calculator, R.string.calculator_use, R.drawable.app_rechner, "de.reiswienudel.rechner"),
+    OurApp(R.string.keyboard, R.string.keyboard_use, R.drawable.app_tastatur, "de.reiswienudel.tastatur"),
 )
 
 private const val STORE = "https://play.google.com/store/apps/"

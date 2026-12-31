@@ -16,7 +16,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import de.reiswienudel.optik.OptikTheme
+import de.reiswienudel.wecker.ui.WeckerTheme
 import de.reiswienudel.wecker.graph
 import de.reiswienudel.wecker.ring.RingActivity
 import de.reiswienudel.wecker.ring.RingState
@@ -68,7 +68,7 @@ class DawnActivity : ComponentActivity() {
             startActivity(Intent(this@DawnActivity, RingActivity::class.java))
             finish()
         }
-        setContent { OptikTheme(dark = true) { DawnScreen(at, part, onClose = ::finish) } }
+        setContent { WeckerTheme(dark = true) { DawnScreen(at, part, onClose = ::finish) } }
     }
 
     companion object {

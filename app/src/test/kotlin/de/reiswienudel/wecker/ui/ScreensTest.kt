@@ -21,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import de.reiswienudel.optik.OptikTheme
 import de.reiswienudel.wecker.TestTime
@@ -113,28 +114,74 @@ class ScreensTest {
         rule.setContent { OptikTheme(dynamic = false) { NowClockContent(now) } }
         val context = ApplicationProvider.getApplicationContext<Context>()
         android.provider.Settings.System.putString(context.contentResolver, android.provider.Settings.System.TIME_12_24, "24")
-        assertEquals("14:05:09", TimeTexts.timeWithSeconds(context, now))
+        assertEquals("14:05" to "09", TimeTexts.clock(context, now))
+        android.provider.Settings.System.putString(context.contentResolver, android.provider.Settings.System.TIME_12_24, "12")
+        assertEquals("2:05", TimeTexts.clock(context, now).first)
+        android.provider.Settings.System.putString(context.contentResolver, android.provider.Settings.System.TIME_12_24, "24")
         now += 51_000
         rule.onNodeWithContentDescription("14:06, Donnerstag, 31. Dezember").assertIsDisplayed()
     }
 
-    @Test fun groesseDerUhrNurWennSieLiegt() {
-        var settings by mutableStateOf(de.reiswienudel.wecker.settings.Settings())
+    @Test fun uhrAnpassenNurWennSieLiegt() {
         var placed by mutableStateOf(false)
-        rule.setContent { OptikTheme(dynamic = false) { SettingsContent(settings, { settings = it(settings) }, {}, {}, placed) } }
-        rule.onNodeWithText("Größe der Uhr auf dem Startbildschirm").assertDoesNotExist()
+        var opened = false
+        rule.setContent { OptikTheme(dynamic = false) { SettingsContent(de.reiswienudel.wecker.settings.Settings(), {}, {}, {}, placed, { opened = true }) } }
+        rule.onNodeWithText("Uhr anpassen").assertDoesNotExist()
         placed = true
-        rule.onNodeWithText("Größe der Uhr auf dem Startbildschirm").performScrollTo().performClick()
-        rule.onNodeWithText("91\u00a0%").performScrollTo().performClick()
-        assertEquals(91, settings.clockSize)
-        assertTrue("100 muss wählbar bleiben", 100 in de.reiswienudel.wecker.widget.ClockWidget.SIZES)
+        rule.onNodeWithText("Uhr anpassen").performScrollTo().performClick()
+        assertTrue(opened)
+    }
+
+    @Test fun uhrVerstellenUndZuruecksetzen() {
+        var settings by mutableStateOf(de.reiswienudel.wecker.settings.Settings())
+        var drawn = 0
+        rule.setContent { OptikTheme(dynamic = false) { ClockTuneContent(settings, { settings = it(settings) }, { drawn++ }, {}) } }
+        rule.onNodeWithText("Zurücksetzen").assertIsNotEnabled()
+        rule.onNodeWithContentDescription("Größe").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(112f) }
+        rule.onNodeWithContentDescription("Höhe").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(-3f) }
+        assertEquals(112, settings.clockSize); assertEquals(-3, settings.clockShift)
+        rule.onNodeWithText("3 höher").assertExists()
+        rule.onNodeWithText("Name darunter").performClick()
+        assertEquals(0, settings.clockName)
+        rule.onNodeWithText("Schrift").assertDoesNotExist()
+        rule.onNodeWithText("Zurücksetzen").performScrollTo().performClick()
+        assertEquals(de.reiswienudel.wecker.settings.Settings(), settings)
+        assertTrue(drawn >= 2)
+    }
+
+    @Test fun problemMeldenZeigtErstAllesUndHilftOhneMailApp() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val report = Report("1.3.0 (1030)", "16 (36)", "Google Pixel", exact = true, notices = false, fullScreen = true, battery = false)
+        var works = false
+        val sent = mutableListOf<Pair<String, String>>()
+        rule.setContent { OptikTheme(dynamic = false) { ReportContent(report, { subject, text -> sent += subject to text; works }, {}) } }
+        rule.onNodeWithText("Wecker 1.3.0 (1030): Problem").assertExists()
+        rule.onNodeWithText(report.text(context)).assertExists()
+        for (line in listOf("Android: 16 (36)", "Gerät: Google Pixel", "Genaue Wecker erlaubt: Ja", "Mitteilungen erlaubt: Nein", "Vom Akkusparen ausgenommen: Nein")) assertTrue(line, line in report.text(context).lines())
+        rule.onNodeWithText("In der Mail-App öffnen").performScrollTo().performClick()
+        assertEquals("genau das, was zu sehen war", listOf("Wecker 1.3.0 (1030): Problem" to report.text(context)), sent)
+        rule.onNodeWithText("Auf diesem Gerät ist keine Mail-App eingerichtet. Kopier den Text und schick ihn an kontakt@reiswienudel.de.").assertExists()
+        rule.onNodeWithText("Adresse und Text kopieren").performScrollTo().performClick()
+        val copied = context.getSystemService(android.content.ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString()
+        assertTrue(copied.startsWith("kontakt@reiswienudel.de\n") && copied.endsWith(report.text(context)))
+        works = true
+        rule.onNodeWithText("In der Mail-App öffnen").performScrollTo().performClick()
+        rule.onNodeWithText("Auf diesem Gerät ist keine Mail-App eingerichtet. Kopier den Text und schick ihn an kontakt@reiswienudel.de.").assertDoesNotExist()
+    }
+
+    /** Pflicht in jeder App im Play Store. Auch aus der Testfassung geht es zur echten App. */
+    @Test fun bewertenOeffnetUnsereSeiteImPlayStore() {
+        var opened = ""
+        rule.setContent { OptikTheme(dynamic = false) { SettingsContent(de.reiswienudel.wecker.settings.Settings(), {}, {}, {}, open = { opened = it }) } }
+        rule.onNodeWithText("Wecker bewerten").performScrollTo().performClick()
+        assertEquals("https://play.google.com/store/apps/details?id=de.reiswienudel.wecker", opened)
     }
 
     @Test fun weitereAppsOeffnenDenPlayStore() {
         val opened = mutableListOf<String>()
         rule.setContent { OptikTheme(dynamic = false) { OurAppsScreen({}, { opened += it }) } }
-        for (name in listOf("Dashi", "Calyni", "Notoli", "Senpli", "Kontakte", "Rechner", "Alle Apps im Play Store ansehen")) rule.onNodeWithText(name).performScrollTo().performClick()
-        assertEquals(listOf("dashi", "kalender", "notizen", "mail", "kontakte", "rechner").map { "https://play.google.com/store/apps/details?id=de.reiswienudel.$it" }, opened.dropLast(1))
+        for (name in listOf("Dashi", "Calyni", "Notoli", "Senpli", "Kontakte", "Rechner", "Tastatur", "Alle Apps im Play Store ansehen")) rule.onNodeWithText(name).performScrollTo().performClick()
+        assertEquals(listOf("dashi", "kalender", "notizen", "mail", "kontakte", "rechner", "tastatur").map { "https://play.google.com/store/apps/details?id=de.reiswienudel.$it" }, opened.dropLast(1))
         assertEquals("https://play.google.com/store/apps/developer?id=Reis+wie+Nudel+%7C+Philipp+Reis", opened.last())
     }
 

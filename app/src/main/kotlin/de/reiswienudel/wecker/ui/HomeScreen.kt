@@ -2,6 +2,7 @@
 package de.reiswienudel.wecker.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -85,6 +86,7 @@ private val PAGES = listOf(
 /** Die drei Seiten mit der unteren Leiste. */
 @Composable
 fun HomeScreen(graph: Graph, messages: Messages, requested: Tab?, onHandled: () -> Unit, onAlarm: (Int) -> Unit, onTimer: () -> Unit, onSettings: () -> Unit) {
+    LightStatusIcons()
     val pager = rememberPagerState { PAGES.size }
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
@@ -120,7 +122,9 @@ fun HomeScreen(graph: Graph, messages: Messages, requested: Tab?, onHandled: () 
         // Über dem Plus: Wer „Rückgängig“ einen Augenblick zu spät tippt, soll keinen neuen Wecker anlegen.
         snackbarHost = { MessageHost(snackbar, Modifier.padding(bottom = 80.dp)) },
     ) { padding ->
-        Box(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize()) {
+        // Der Himmel reicht bis unter Androids Leiste oben, unten endet die Seite über unserer.
+        val below = PaddingValues(bottom = padding.calculateBottomPadding())
+        Box(Modifier.padding(below).consumeWindowInsets(below).fillMaxSize()) {
             HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1) { i ->
                 when (PAGES[i].tab) {
                     Tab.ALARMS -> AlarmsPage(graph, messages, onAlarm, onSettings)

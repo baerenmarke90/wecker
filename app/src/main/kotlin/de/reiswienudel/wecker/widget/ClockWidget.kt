@@ -11,10 +11,12 @@ import android.os.Build
 import android.os.Bundle
 import android.util.SizeF
 import android.util.TypedValue
+import android.view.View
 import android.widget.RemoteViews
 import de.reiswienudel.wecker.HauptActivity
 import de.reiswienudel.wecker.R
 import de.reiswienudel.wecker.graph
+import kotlin.math.roundToInt
 
 /** Das App-Symbol als laufende Uhr für den Startbildschirm. Die Zeiger bewegt Android, hier kommt nur der Tipp dazu. Der Name der Klasse darf sich nicht ändern, sonst verschwindet die Uhr nach einem Update. */
 class ClockWidget : AppWidgetProvider() {
@@ -23,15 +25,25 @@ class ClockWidget : AppWidgetProvider() {
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) = manager.updateAppWidget(id, views(context, options))
 
     companion object {
-        /** Zur Wahl stehende Größen in Prozent. Ein Schritt sind gut anderthalb Punkte am Bildschirm. */
-        val SIZES = (82..118 step 3).toList()
+        /** Was sich verstellen lässt: Größe und Schrift in Prozent, die Höhe in Punkten nach unten. Kein Name heißt 0. */
+        val SIZES = 70..130
+        val SHIFTS = -12..12
+        val NAMES = 70..140
 
-        /** Die Größe lässt sich erst ab Android 12 von hier aus ändern. */
+        /** Verstellen lässt sich die Uhr erst ab Android 12. */
         val canResize = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-        /** So breit sind App-Symbole in dp, gemessen auf einem Pixel: in engen Rastern mit fünf Spalten und in weiten mit vier. Steht auch in clock_widget.xml und clock_widget_wide.xml. */
-        private const val ICON = 54.5f
-        private const val ICON_WIDE = 60.3f
+        /**
+         * Maße wie bei den App-Symbolen, in dp, gemessen auf einem Pixel. Stehen auch in den Layouts.
+         * [text] ist die Schrift in sp, [gap] der Abstand darüber, [top] und [bottom] schieben das Ganze auf die Höhe der Nachbarn.
+         */
+        private class Measure(val icon: Float, val text: Float, val gap: Float, val top: Float, val bottom: Float)
+
+        private val NARROW = Measure(54.5f, 11.5f, 7f, 0f, 13f)
+        private val BROAD = Measure(60.3f, 14f, 9f, 2.5f, 0f)
+
+        /** So hoch ist eine Zeile im Verhältnis zur Schrift. */
+        private const val LINE = 1.345f
 
         /** Ab dieser Breite in dp ist es ein weites Raster. Enge geben einem Feld rund 58 bis 66 dp. */
         private const val WIDE = 75f
@@ -50,9 +62,20 @@ class ClockWidget : AppWidgetProvider() {
         private fun small(context: Context, wide: Boolean) = RemoteViews(context.packageName, if (wide) R.layout.clock_widget_wide else R.layout.clock_widget).opens(context).apply {
             setLightBackgroundLayoutId(if (wide) R.layout.clock_widget_wide_light else R.layout.clock_widget_light)
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return@apply
-            val size = (if (wide) ICON_WIDE else ICON) * context.graph.settings.settings.value.clockSize / 100
+            val settings = context.graph.settings.settings.value
+            val m = if (wide) BROAD else NARROW
+            val size = m.icon * settings.clockSize / 100
             setViewLayoutWidth(R.id.clock, size, TypedValue.COMPLEX_UNIT_DIP)
             setViewLayoutHeight(R.id.clock, size, TypedValue.COMPLEX_UNIT_DIP)
+            // Die Namen im Startbildschirm wachsen mit Androids Schriftgröße, also auch dieser.
+            val plain = m.text * LINE
+            val name = plain * context.resources.configuration.fontScale * settings.clockName / 100
+            setViewVisibility(R.id.name, if (settings.clockName == 0) View.GONE else View.VISIBLE)
+            if (settings.clockName > 0) setViewLayoutHeight(R.id.name, name, TypedValue.COMPLEX_UNIT_DIP)
+            // Die Uhr bleibt auf ihrer Höhe, auch wenn der Name größer wird oder fehlt.
+            val down = settings.clockShift + if (settings.clockName > 0) (name - plain) / 2 else -(plain + m.gap) / 2
+            fun px(dp: Float) = (dp * context.resources.displayMetrics.density).roundToInt()
+            setViewPadding(android.R.id.background, 0, px(m.top + (2 * down).coerceAtLeast(0f)), 0, px(m.bottom + (-2 * down).coerceAtLeast(0f)))
         }
 
         private fun RemoteViews.opens(context: Context) = apply {
